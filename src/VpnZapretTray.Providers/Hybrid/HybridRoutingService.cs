@@ -1,11 +1,8 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
-using System.Runtime.InteropServices;
-using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Win32;
 using VpnZapretTray.Core.Abstractions;
 using VpnZapretTray.Core.Configuration;
 using VpnZapretTray.Core.Hybrid;
@@ -22,15 +19,13 @@ namespace VpnZapretTray.Providers.Hybrid;
 /// </summary>
 public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
 {
-    private const string InternetSettingsKey = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
-    private const int InternetOptionRefresh = 37;
-    private const int InternetOptionSettingsChanged = 39;
 
     private readonly Func<AppSettings> _settingsAccessor;
     private readonly IProxyCapableVpnProvider _proxyProvider;
     private readonly string _dataDir;
     private readonly IAppLogger _logger;
     private readonly string _backupFilePath;
+    private readonly ISystemPacSettings? _pacSettings;
 
     private TcpListener? _pacListener;
     private CancellationTokenSource? _pacCts;
@@ -45,7 +40,8 @@ public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
         Func<AppSettings> settingsAccessor,
         IProxyCapableVpnProvider proxyProvider,
         string dataDir,
-        IAppLogger logger)
+        IAppLogger logger,
+        ISystemPacSettings? pacSettings = null)
     {
         ArgumentNullException.ThrowIfNull(settingsAccessor);
         ArgumentNullException.ThrowIfNull(proxyProvider);
@@ -56,6 +52,7 @@ public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
         _proxyProvider = proxyProvider;
         _dataDir = dataDir;
         _logger = logger;
+        _pacSettings = pacSettings ?? (OperatingSystem.IsWindows() ? new WindowsSystemPacSettings() : null);
         _backupFilePath = Path.Combine(_dataDir, "hybrid-pac-backup.json");
 
         RestoreLingeringPacBackupIfNeeded();
@@ -73,33 +70,33 @@ public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
 
         _logger.Info("Hybrid", "Starting ORBIT Hybrid mode (Zapret + selective Proxy)...");
 
-        ProxyEndpointInfo endpoint;
-        if (hybrid.UseCustomProxyEndpoint)
-        {
-            endpoint = new ProxyEndpointInfo(
-                hybrid.CustomProxyHost,
-                hybrid.CustomProxySocksPort,
-                hybrid.CustomProxyHttpPort,
-                "Custom SOCKS5");
-
-            bool reachable = await IsTcpPortReachableAsync(endpoint.Host, endpoint.SocksPort, TimeSpan.FromSeconds(3), cancellationToken);
-            if (!reachable)
-            {
-                throw new InvalidOperationException(
-                    $"Пользовательский прокси {endpoint.Host}:{endpoint.SocksPort} не отвечает. Запустите прокси-клиент или отключите режим «Свой SOCKS5 прокси».");
-            }
-
-            _startedProxyProvider = false;
-        }
-        else
-        {
-            endpoint = await _proxyProvider.StartProxyOnlyAsync(cancellationToken)
-                ?? throw new InvalidOperationException("Не удалось получить локальный адрес прокси.");
-            _startedProxyProvider = true;
-        }
-
         try
         {
+            ProxyEndpointInfo endpoint;
+            if (hybrid.UseCustomProxyEndpoint)
+            {
+                endpoint = new ProxyEndpointInfo(
+                    hybrid.CustomProxyHost,
+                    hybrid.CustomProxySocksPort,
+                    hybrid.CustomProxyHttpPort,
+                    "Custom SOCKS5");
+
+                bool reachable = await IsTcpPortReachableAsync(endpoint.Host, endpoint.SocksPort, TimeSpan.FromSeconds(3), cancellationToken);
+                if (!reachable)
+                {
+                    throw new InvalidOperationException(
+                        $"Пользовательский прокси {endpoint.Host}:{endpoint.SocksPort} не отвечает. Запустите прокси-клиент или отключите режим «Свой SOCKS5 прокси».");
+                }
+
+                _startedProxyProvider = false;
+            }
+            else
+            {
+                _startedProxyProvider = true;
+                endpoint = await _proxyProvider.StartProxyOnlyAsync(cancellationToken)
+                    ?? throw new InvalidOperationException("Не удалось получить локальный адрес прокси.");
+            }
+
             ActiveEndpoint = endpoint;
             _currentPacScript = HybridDomainCatalog.GeneratePacScript(hybrid, endpoint);
 
@@ -132,22 +129,18 @@ public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
 
     public async Task DisableAsync(CancellationToken cancellationToken = default)
     {
-        if (!IsActive && _pacListener is null && !_startedProxyProvider && _proxifyreProcess is null && _tgProxyProcess is null)
+        if (!IsActive && _pacListener is null && !_startedProxyProvider && _proxifyreProcess is null && _tgProxyProcess is null && !File.Exists(_backupFilePath))
         {
             return;
         }
 
         _logger.Info("Hybrid", "Stopping ORBIT Hybrid routing...");
+        RestoreSystemPacUrl();
         IsActive = false;
         StatusText = "выключен";
 
         StopHelperProcess(ref _proxifyreProcess, "ProxiFyre");
         StopHelperProcess(ref _tgProxyProcess, "tg-ws-proxy");
-
-        if (OperatingSystem.IsWindows())
-        {
-            RestoreSystemPacUrl();
-        }
 
         StopPacServer();
 
@@ -178,7 +171,7 @@ public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
         HybridSettings hybrid = _settingsAccessor().Hybrid ?? new HybridSettings();
         _currentPacScript = HybridDomainCatalog.GeneratePacScript(hybrid, ActiveEndpoint);
 
-        if (OperatingSystem.IsWindows())
+        if (_pacSettings is not null)
         {
             if (hybrid.EnableSystemPac)
             {
@@ -417,126 +410,45 @@ public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
 
     private void ApplySystemPacUrl(string pacUrl)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
+        ISystemPacSettings store = _pacSettings ?? throw new PlatformNotSupportedException("Системный PAC доступен только в Windows.");
+        string? existing = store.Read();
+        PacBackup? backup = File.Exists(_backupFilePath)
+            ? JsonSerializer.Deserialize<PacBackup>(File.ReadAllText(_backupFilePath, Encoding.UTF8))
+                ?? throw new IOException("Некорректная резервная копия PAC.")
+            : null;
+        if (backup is null && IsOrbitPacUrl(existing))
+        { throw new InvalidOperationException("Системный прокси уже используется другим экземпляром ORBIT."); }
+        string? previous = backup is not null && (backup.AppliedPacUrl is null || existing == backup.AppliedPacUrl)
+            ? backup.PreviousAutoConfigUrl : existing;
+        Directory.CreateDirectory(_dataDir);
+        string temporary = _backupFilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(InternetSettingsKey, writable: true);
-            if (key is null)
-            {
-                return;
-            }
-
-            if (!File.Exists(_backupFilePath))
-            {
-                string? existing = key.GetValue("AutoConfigURL") as string;
-                if (existing is null || !IsOrbitPacUrl(existing))
-                {
-                    PacBackup backup = new(existing);
-                    Directory.CreateDirectory(_dataDir);
-                    File.WriteAllText(_backupFilePath, JsonSerializer.Serialize(backup), Encoding.UTF8);
-                }
-            }
-
-            key.SetValue("AutoConfigURL", pacUrl, RegistryValueKind.String);
-            NotifyWinInetProxyChanged();
+            File.WriteAllText(temporary, JsonSerializer.Serialize(new PacBackup(previous, pacUrl)), Encoding.UTF8);
+            File.Move(temporary, _backupFilePath, overwrite: true);
         }
-        catch (Exception ex)
-        {
-            _logger.Warn("Hybrid", $"Could not apply system AutoConfigURL: {ex.Message}");
-        }
+        finally { if (File.Exists(temporary)) { File.Delete(temporary); } }
+        store.Write(pacUrl);
     }
 
     private void RestoreSystemPacUrl()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        try
-        {
-            string? previousAutoConfig = null;
-            bool hadBackup = false;
-            if (File.Exists(_backupFilePath))
-            {
-                hadBackup = true;
-                try
-                {
-                    PacBackup? b = JsonSerializer.Deserialize<PacBackup>(File.ReadAllText(_backupFilePath, Encoding.UTF8));
-                    previousAutoConfig = b?.PreviousAutoConfigUrl;
-                }
-                catch
-                {
-                    // Ignore malformed backup
-                }
-
-                try
-                {
-                    File.Delete(_backupFilePath);
-                }
-                catch
-                {
-                    // Ignore delete failure
-                }
-            }
-
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(InternetSettingsKey, writable: true);
-            if (key is null)
-            {
-                return;
-            }
-
-            string? current = key.GetValue("AutoConfigURL") as string;
-            if (hadBackup || IsOrbitPacUrl(current))
-            {
-                if (!string.IsNullOrWhiteSpace(previousAutoConfig) && !IsOrbitPacUrl(previousAutoConfig))
-                {
-                    key.SetValue("AutoConfigURL", previousAutoConfig, RegistryValueKind.String);
-                }
-                else
-                {
-                    key.DeleteValue("AutoConfigURL", throwOnMissingValue: false);
-                }
-
-                NotifyWinInetProxyChanged();
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warn("Hybrid", $"Could not restore system AutoConfigURL: {ex.Message}");
-        }
+        if (_pacSettings is null || !File.Exists(_backupFilePath)) { return; }
+        PacBackup backup = JsonSerializer.Deserialize<PacBackup>(File.ReadAllText(_backupFilePath, Encoding.UTF8))
+            ?? throw new IOException("Некорректная резервная копия PAC.");
+        string? current = _pacSettings.Read();
+        bool owned = backup.AppliedPacUrl is not null ? current == backup.AppliedPacUrl : IsOrbitPacUrl(current);
+        // A manual change or another profile's PAC must survive cleanup of this profile.
+        if (owned) { _pacSettings.Write(backup.PreviousAutoConfigUrl); }
+        File.Delete(_backupFilePath);
     }
 
     private void RestoreLingeringPacBackupIfNeeded()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        if (File.Exists(_backupFilePath))
-        {
-            RestoreSystemPacUrl();
-            return;
-        }
-
-        try
-        {
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(InternetSettingsKey, writable: false);
-            string? current = key?.GetValue("AutoConfigURL") as string;
-            if (IsOrbitPacUrl(current))
-            {
-                RestoreSystemPacUrl();
-            }
-        }
-        catch
-        {
-            // Non-fatal
-        }
+        // A different profile can have a live PAC server; never clear its URL without our backup.
+        try { RestoreSystemPacUrl(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        { _logger.Warn("Hybrid", "Не удалось восстановить настройки PAC; резервная копия сохранена: " + ex.Message); }
     }
 
     private static bool IsOrbitPacUrl(string? url) =>
@@ -571,28 +483,14 @@ public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
         return false;
     }
 
-    [SupportedOSPlatform("windows")]
-    private static void NotifyWinInetProxyChanged()
-    {
-        _ = InternetSetOptionW(IntPtr.Zero, InternetOptionSettingsChanged, IntPtr.Zero, 0);
-        _ = InternetSetOptionW(IntPtr.Zero, InternetOptionRefresh, IntPtr.Zero, 0);
-    }
-
-    [SupportedOSPlatform("windows")]
-    [DllImport("wininet.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool InternetSetOptionW(IntPtr hInternet, int dwOption, IntPtr lpBuffer, int dwBufferLength);
-
     public void Dispose()
     {
         StopHelperProcess(ref _proxifyreProcess, "ProxiFyre");
         StopHelperProcess(ref _tgProxyProcess, "tg-ws-proxy");
-        if (OperatingSystem.IsWindows())
-        {
-            RestoreSystemPacUrl();
-        }
+        try { RestoreSystemPacUrl(); }
+        catch (Exception ex) { _logger.Warn("Hybrid", "Не удалось восстановить PAC при выходе: " + ex.Message); }
         StopPacServer();
     }
 
-    private sealed record PacBackup(string? PreviousAutoConfigUrl);
+    private sealed record PacBackup(string? PreviousAutoConfigUrl, string? AppliedPacUrl = null);
 }

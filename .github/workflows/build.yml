@@ -59,6 +59,9 @@ jobs:
           name: test-results
           path: TestResults/
 
+      - name: Verify native tray icons and UI resources
+        run: dotnet run --project tests/VpnZapretTray.UiSmoke -c Release --no-build
+
       - name: Ensure Inno Setup is available
         shell: pwsh
         run: |
@@ -73,6 +76,16 @@ jobs:
       - name: Verify installer update and rollback
         shell: pwsh
         run: .\tests\Test-InstallerUpdate.ps1
+
+      - name: Verify packaged UI on isolated Windows desktop
+        run: dotnet run --project tests/VpnZapretTray.UiSmoke -c Release --no-build -- --desktop artifacts/portable-staging/VpnZapretTray.exe artifacts/desktop-smoke
+
+      - name: Upload desktop test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-smoke-logs
+          path: artifacts/desktop-smoke/profile/logs/
 
       - name: Upload installer smoke logs
         if: always()

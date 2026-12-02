@@ -78,6 +78,68 @@ public sealed class AppUpdateTests
     public void DuplicateChecksumsAreRejected() => Assert.Throws<InvalidDataException>(() =>
         SelfUpdater.ParseSha256Sums(new string('0', 64) + "  " + Name + "\n" + new string('1', 64) + "  " + Name));
 
+    [Fact]
+    public async Task OversizedInstallerIsRejectedWithoutReplacingAnyFiles()
+    {
+        string work = NewWork();
+        try
+        {
+            using Handler handler = new(request =>
+            {
+                if (request.RequestUri!.AbsolutePath.EndsWith("SHA256SUMS.txt", StringComparison.Ordinal))
+                { return new(HttpStatusCode.OK) { Content = new StringContent(new string('0', 64) + "  " + Name) }; }
+                ByteArrayContent content = new([]);
+                content.Headers.ContentLength = 129L * 1024 * 1024;
+                return new(HttpStatusCode.OK) { Content = content };
+            });
+            using SelfUpdater updater = new(handler);
+            SelfUpdateStageResult stage = await updater.DownloadAndStageAsync(Release(), work);
+            Assert.False(stage.Succeeded);
+            Assert.Empty(Directory.GetFiles(work, "*.exe", SearchOption.AllDirectories));
+        }
+        finally { Directory.Delete(work, true); }
+    }
+
+    [Fact]
+    public async Task CancellingDownloadRemovesPartialInstaller()
+    {
+        string work = NewWork();
+        try
+        {
+            using CancellationTokenSource cancellation = new();
+            using Handler handler = new(request =>
+            {
+                if (request.RequestUri!.AbsolutePath.EndsWith("SHA256SUMS.txt", StringComparison.Ordinal))
+                { return new(HttpStatusCode.OK) { Content = new StringContent(new string('0', 64) + "  " + Name) }; }
+                cancellation.Cancel();
+                return new(HttpStatusCode.OK) { Content = new ByteArrayContent("partial"u8.ToArray()) };
+            });
+            using SelfUpdater updater = new(handler);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => updater.DownloadAndStageAsync(Release(), work, cancellation.Token));
+            Assert.Empty(Directory.GetFiles(work, "*.exe", SearchOption.AllDirectories));
+        }
+        finally { Directory.Delete(work, true); }
+    }
+
+    [Fact]
+    public async Task ModifiedStagedInstallerIsNeverExecuted()
+    {
+        string work = NewWork();
+        try
+        {
+            AppUpdatePlan plan = await CreatePlanAsync(work, false);
+            await File.WriteAllTextAsync(plan.InstallerPath, "tampered after staging");
+            bool executed = false;
+            Platform platform = new() { OnInstall = _ => { executed = true; return Task.CompletedTask; } };
+            AppUpdateResult result = await AppUpdateCoordinator.RunAsync(plan, platform);
+            Assert.False(result.Succeeded);
+            Assert.False(executed);
+            Assert.False(platform.Relaunched);
+            Assert.Equal("old exe", await File.ReadAllTextAsync(Path.Combine(plan.InstallDirectory, "VpnZapretTray.exe")));
+        }
+        finally { Directory.Delete(work, true); }
+    }
+
     [Theory]
     [InlineData(false, "2.1.0")]
     [InlineData(true, "2.2.0-rc.10")]

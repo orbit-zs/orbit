@@ -42,7 +42,11 @@ public sealed partial class App : Application, IDisposable
             _mainWindow = new MainWindow(_viewModel);
             _sphereWindow = new OrbitalSphereWindow(_viewModel);
 
-            _sphereWindow.HoverExpandRequested += () => ExpandFromSphereToCapsule(autoCollapseOnLeave: true);
+            _sphereWindow.HoverExpandRequested += () =>
+            {
+                if (_mainWindow?.IsVisible != true && _setupWindow is null)
+                { ExpandFromSphereToCapsule(autoCollapseOnLeave: true); }
+            };
             _sphereWindow.ExpandRequested += () => ExpandFromSphereToCapsule(autoCollapseOnLeave: false);
             _mainWindow.HideToTrayRequested += HideAllToTray;
             _viewModel.RequestShowWindow += () => ExpandFromSphereToCapsule(autoCollapseOnLeave: false);
@@ -128,7 +132,7 @@ public sealed partial class App : Application, IDisposable
             _trayMenuWindow.ShowSphereRequested += CollapseToOrbitalSphere;
             _trayMenuWindow.ExitRequested += () => ShutdownCleanly(desktop);
 
-            _win32Tray = new Win32TrayIconService();
+            _win32Tray = new Win32TrayIconService(_controller?.Logger);
             _win32Tray.LeftClicked += () => Dispatcher.UIThread.Post(() =>
             {
                 _trayMenuWindow?.HideMenu();
@@ -259,7 +263,7 @@ public sealed partial class App : Application, IDisposable
             ? _sphereWindow.Position
             : null;
 
-        _mainWindow.ShowWithMorphReveal(anchor);
+        _mainWindow.ShowWithMorphReveal(anchor, activate: !autoCollapseOnLeave);
 
         if (_autoCollapseOnLeave)
         {

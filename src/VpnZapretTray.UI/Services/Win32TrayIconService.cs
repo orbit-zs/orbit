@@ -1,6 +1,9 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Avalonia;
+using Avalonia.Threading;
+using VpnZapretTray.Core.Abstractions;
 using VpnZapretTray.Core.Domain;
 
 namespace VpnZapretTray.UI.Services;
@@ -14,6 +17,7 @@ public sealed class Win32TrayIconService : IDisposable
 {
     private const uint WmClose = 0x0010;
     private const uint WmDestroy = 0x0002;
+    private const uint WmTimer = 0x0113;
     private const uint WmLButtonUp = 0x0202;
     private const uint WmRButtonUp = 0x0205;
     private const uint WmContextMenu = 0x007B;
@@ -34,6 +38,8 @@ public sealed class Win32TrayIconService : IDisposable
     private Thread? _thread;
     private IntPtr _hwnd;
     private IntPtr _currentOwnedIcon;
+    private IntPtr _pendingOwnedIcon;
+    private readonly IAppLogger? _logger;
     private uint _wmTaskbarCreated;
     private WndProcDelegate? _wndProcDelegate;
     private string _className = string.Empty;
@@ -49,27 +55,37 @@ public sealed class Win32TrayIconService : IDisposable
     public event Action? LeftClicked;
     public event Action<PixelPoint>? RightClicked;
 
-    public Win32TrayIconService()
+    public Win32TrayIconService(IAppLogger? logger = null)
     {
+        _logger = logger;
         if (!OperatingSystem.IsWindows())
         {
             return;
         }
 
-        using ManualResetEventSlim ready = new(false);
+        Dispatcher.UIThread.VerifyAccess();
+        _pendingOwnedIcon = RenderIcon(OperationMode.Off, false, false);
+        TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _thread = new Thread(() => RunMessageLoop(ready))
         {
             IsBackground = true,
             Name = "OrbitWin32Tray"
         };
         _thread.Start();
-        ready.Wait(TimeSpan.FromSeconds(3));
+        if (!ready.Task.Wait(TimeSpan.FromSeconds(3)))
+        { _logger?.Warn("Tray", "Истекло время создания значка в системном трее."); }
     }
 
     public void UpdateState(OperationMode mode, bool isBusy, bool hasError, string tooltip)
     {
         if (_disposed || !OperatingSystem.IsWindows())
         {
+            return;
+        }
+
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => UpdateState(mode, isBusy, hasError, tooltip));
             return;
         }
 
@@ -87,7 +103,14 @@ public sealed class Win32TrayIconService : IDisposable
                 _pendingMode = mode;
                 _pendingBusy = isBusy;
                 _pendingError = hasError;
-                _iconDirty = true;
+                // Avalonia rendering belongs to the UI thread; the Win32 thread only owns handles.
+                IntPtr nextIcon = RenderIcon(mode, isBusy, hasError);
+                if (nextIcon != IntPtr.Zero)
+                {
+                    if (_pendingOwnedIcon != IntPtr.Zero) { _ = DestroyIcon(_pendingOwnedIcon); }
+                    _pendingOwnedIcon = nextIcon;
+                    _iconDirty = true;
+                }
             }
 
             if (!string.Equals(_pendingTooltip, safeTooltip, StringComparison.Ordinal))
@@ -111,7 +134,7 @@ public sealed class Win32TrayIconService : IDisposable
     }
 
     [SupportedOSPlatform("windows")]
-    private void RunMessageLoop(ManualResetEventSlim ready)
+    private void RunMessageLoop(TaskCompletionSource ready)
     {
         try
         {
@@ -127,7 +150,7 @@ public sealed class Win32TrayIconService : IDisposable
                 lpszClassName = _className
             };
 
-            RegisterClassExW(ref wc);
+            if (RegisterClassExW(ref wc) == 0) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
 
             _wmTaskbarCreated = RegisterWindowMessageW("TaskbarCreated");
 
@@ -146,9 +169,11 @@ public sealed class Win32TrayIconService : IDisposable
                 hInstance,
                 IntPtr.Zero);
 
+            if (hwnd == IntPtr.Zero) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
             lock (_sync)
             {
                 _hwnd = hwnd;
+                if (_disposed) { _ = PostMessageW(hwnd, WmClose, IntPtr.Zero, IntPtr.Zero); }
             }
 
             if (hwnd != IntPtr.Zero)
@@ -156,10 +181,16 @@ public sealed class Win32TrayIconService : IDisposable
                 AddOrRefreshTrayIcon(isInitialAdd: true);
             }
         }
+        catch (Exception ex)
+        {
+            _logger?.Error("Tray", "Не удалось создать системный значок ORBIT: " + ex.Message);
+        }
         finally
         {
-            ready.Set();
+            ready.TrySetResult();
         }
+
+        if (_hwnd == IntPtr.Zero) { CleanupOnLoopThread(); return; }
 
         while (GetMessageW(out NativeMsg msg, IntPtr.Zero, 0, 0) > 0)
         {
@@ -200,6 +231,12 @@ public sealed class Win32TrayIconService : IDisposable
             return IntPtr.Zero;
         }
 
+        if (msg == WmTimer && wParam == new IntPtr(1))
+        {
+            AddOrRefreshTrayIcon(isInitialAdd: true);
+            return IntPtr.Zero;
+        }
+
         if (msg == WmUpdateTray)
         {
             AddOrRefreshTrayIcon(isInitialAdd: false);
@@ -231,11 +268,7 @@ public sealed class Win32TrayIconService : IDisposable
     private void AddOrRefreshTrayIcon(bool isInitialAdd)
     {
         IntPtr hwnd;
-        OperationMode mode;
-        bool isBusy;
-        bool hasError;
-        bool updateIcon;
-        bool updateTooltip;
+        IntPtr nextIcon;
         string tooltip;
 
         lock (_sync)
@@ -246,29 +279,18 @@ public sealed class Win32TrayIconService : IDisposable
                 return;
             }
 
-            mode = _pendingMode;
-            isBusy = _pendingBusy;
-            hasError = _pendingError;
             tooltip = _pendingTooltip;
-            updateIcon = isInitialAdd || _iconDirty;
-            updateTooltip = isInitialAdd || _tooltipDirty;
+            nextIcon = _pendingOwnedIcon;
+            _pendingOwnedIcon = IntPtr.Zero;
             _iconDirty = false;
             _tooltipDirty = false;
         }
 
-        if (updateIcon)
+        IntPtr previousIcon = IntPtr.Zero;
+        if (nextIcon != IntPtr.Zero)
         {
-            int iconPx = Math.Max(32, GetSystemMetrics(49)); // SM_CXICON
-            IntPtr nextIcon = TrayIconRenderer.CreateWin32Icon(mode, isBusy, hasError, iconPx);
-            if (nextIcon != IntPtr.Zero)
-            {
-                if (_currentOwnedIcon != IntPtr.Zero)
-                {
-                    _ = DestroyIcon(_currentOwnedIcon);
-                }
-
-                _currentOwnedIcon = nextIcon;
-            }
+            previousIcon = _currentOwnedIcon;
+            _currentOwnedIcon = nextIcon;
         }
 
         NOTIFYICONDATAW nid = new()
@@ -276,7 +298,7 @@ public sealed class Win32TrayIconService : IDisposable
             cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
             hWnd = hwnd,
             uID = TrayIconId,
-            uFlags = NifMessage | (updateTooltip ? NifTip : 0u) | (_currentOwnedIcon != IntPtr.Zero && updateIcon ? NifIcon : 0u),
+            uFlags = NifMessage | NifTip | (_currentOwnedIcon != IntPtr.Zero ? NifIcon : 0u),
             uCallbackMessage = WmTrayCallback,
             hIcon = _currentOwnedIcon,
             szTip = tooltip,
@@ -284,17 +306,34 @@ public sealed class Win32TrayIconService : IDisposable
             szInfoTitle = string.Empty
         };
 
-        if (isInitialAdd)
-        {
-            if (!Shell_NotifyIconW(NimAdd, ref nid))
-            {
-                _ = Shell_NotifyIconW(NimModify, ref nid);
-            }
-        }
+        bool updated = Shell_NotifyIconW(isInitialAdd ? NimAdd : NimModify, ref nid)
+            || Shell_NotifyIconW(isInitialAdd ? NimModify : NimAdd, ref nid);
+        if (previousIcon != IntPtr.Zero) { _ = DestroyIcon(previousIcon); }
+        if (updated) { _ = KillTimer(hwnd, new UIntPtr(1)); }
         else
         {
-            _ = Shell_NotifyIconW(NimModify, ref nid);
+            _logger?.Warn("Tray", "Проводник пока не принял значок ORBIT; повторная попытка через секунду.");
+            _ = SetTimer(hwnd, new UIntPtr(1), 1000, IntPtr.Zero);
         }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private IntPtr RenderIcon(OperationMode mode, bool busy, bool error)
+    {
+        IntPtr icon = TrayIconRenderer.CreateWin32Icon(mode, busy, error, Math.Max(32, GetSystemMetrics(49)));
+        if (icon != IntPtr.Zero) { return icon; }
+        _logger?.Warn("Tray", "Не удалось нарисовать значок состояния; используется значок приложения.");
+        if (Environment.ProcessPath is string executable)
+        {
+            _ = ExtractIconExW(executable, 0, out IntPtr large, out IntPtr small, 1);
+            if (small != IntPtr.Zero)
+            {
+                if (large != IntPtr.Zero) { _ = DestroyIcon(large); }
+                return small;
+            }
+            return large;
+        }
+        return IntPtr.Zero;
     }
 
     [SupportedOSPlatform("windows")]
@@ -305,6 +344,7 @@ public sealed class Win32TrayIconService : IDisposable
         {
             hwnd = _hwnd;
             _hwnd = IntPtr.Zero;
+            if (_pendingOwnedIcon != IntPtr.Zero) { _ = DestroyIcon(_pendingOwnedIcon); _pendingOwnedIcon = IntPtr.Zero; }
         }
 
         if (hwnd != IntPtr.Zero)
@@ -353,6 +393,19 @@ public sealed class Win32TrayIconService : IDisposable
             _thread?.Join(TimeSpan.FromSeconds(1.5));
         }
     }
+
+    [SupportedOSPlatform("windows")]
+    [DllImport("user32.dll")]
+    private static extern UIntPtr SetTimer(IntPtr hwnd, UIntPtr id, uint milliseconds, IntPtr callback);
+
+    [SupportedOSPlatform("windows")]
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool KillTimer(IntPtr hwnd, UIntPtr id);
+
+    [SupportedOSPlatform("windows")]
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint ExtractIconExW(string file, int index, out IntPtr large, out IntPtr small, uint count);
 
     private delegate IntPtr WndProcDelegate(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 

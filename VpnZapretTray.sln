@@ -1,4 +1,4 @@
-Microsoft Visual Studio Solution File, Format Version 12.00
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.11.35303.130
 MinimumVisualStudioVersion = 10.0.40219.1
@@ -17,6 +17,8 @@ EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "VpnZapretTray.UI", "src\VpnZapretTray.UI\VpnZapretTray.UI.csproj", "{A1B2C3D4-0005-4000-8000-000000000005}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "VpnZapretTray.Tests", "tests\VpnZapretTray.Tests\VpnZapretTray.Tests.csproj", "{A1B2C3D4-0006-4000-8000-000000000006}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VpnZapretTray.UiSmoke", "tests\VpnZapretTray.UiSmoke\VpnZapretTray.UiSmoke.csproj", "{6CBC3AEA-003D-4AF6-83C8-26E7262A2C13}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -48,6 +50,10 @@ Global
 		{A1B2C3D4-0006-4000-8000-000000000006}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A1B2C3D4-0006-4000-8000-000000000006}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A1B2C3D4-0006-4000-8000-000000000006}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6CBC3AEA-003D-4AF6-83C8-26E7262A2C13}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6CBC3AEA-003D-4AF6-83C8-26E7262A2C13}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6CBC3AEA-003D-4AF6-83C8-26E7262A2C13}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6CBC3AEA-003D-4AF6-83C8-26E7262A2C13}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{A1B2C3D4-0001-4000-8000-000000000001} = {8B4C9B10-1A2B-4C3D-8E4F-100000000001}
@@ -56,5 +62,6 @@ Global
 		{A1B2C3D4-0004-4000-8000-000000000004} = {8B4C9B10-1A2B-4C3D-8E4F-100000000001}
 		{A1B2C3D4-0005-4000-8000-000000000005} = {8B4C9B10-1A2B-4C3D-8E4F-100000000001}
 		{A1B2C3D4-0006-4000-8000-000000000006} = {8B4C9B10-1A2B-4C3D-8E4F-100000000002}
+		{6CBC3AEA-003D-4AF6-83C8-26E7262A2C13} = {8B4C9B10-1A2B-4C3D-8E4F-100000000002}
 	EndGlobalSection
 EndGlobal

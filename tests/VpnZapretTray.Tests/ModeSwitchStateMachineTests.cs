@@ -103,6 +103,76 @@ public sealed class ModeSwitchStateMachineTests
         public Task<int> MeasureServerLatencyAsync(CancellationToken cancellationToken = default) => Task.FromResult(IsConnected ? 42 : -1);
     }
 
+    public static IEnumerable<object[]> ModeTransitions =>
+        from previous in Enum.GetValues<OperationMode>()
+        from target in Enum.GetValues<OperationMode>()
+        select new object[] { previous, target };
+
+    [Theory]
+    [MemberData(nameof(ModeTransitions))]
+    public async Task AllFourModesTransitionWithoutLeavingUnwantedProvidersActive(OperationMode previous, OperationMode target)
+    {
+        FakeDpiProvider dpi = new();
+        FakeVpnProvider vpn = new();
+        FakeHybridProvider hybrid = new();
+        using ModeSwitchStateMachine sm = new(dpi, vpn, new FakeConflictDetector(), new FakeProbe(), new NullLogger(), hybrid);
+        Assert.True((await sm.SwitchAsync(previous, DefaultOptions())).Succeeded);
+        SwitchResult result = await sm.SwitchAsync(target, DefaultOptions());
+        Assert.True(result.Succeeded, result.ErrorMessage);
+        Assert.Equal(target, result.ResultingMode);
+        Assert.Equal(target is OperationMode.Hybrid or OperationMode.Zapret, dpi.IsEnabled);
+        Assert.Equal(target == OperationMode.Vpn, vpn.IsConnected);
+        Assert.Equal(target == OperationMode.Hybrid, hybrid.IsActive);
+    }
+
+    [Fact]
+    public async Task FailedVpnTransitionRestoresHybridRoutingAndSelectedStrategy()
+    {
+        FakeDpiProvider dpi = new();
+        FakeVpnProvider vpn = new();
+        FakeHybridProvider hybrid = new();
+        using ModeSwitchStateMachine sm = new(dpi, vpn, new FakeConflictDetector(), new FakeProbe(), new NullLogger(), hybrid);
+        Assert.True((await sm.SwitchAsync(OperationMode.Hybrid, DefaultOptions() with { StrategyName = "custom.bat" })).Succeeded);
+        vpn.OnConnect = _ => throw new IOException("VPN unavailable");
+        SwitchResult result = await sm.SwitchAsync(OperationMode.Vpn, DefaultOptions());
+        Assert.True(result.RolledBack);
+        Assert.Equal(OperationMode.Hybrid, result.ResultingMode);
+        Assert.True(hybrid.IsActive);
+        Assert.Equal("custom.bat", dpi.ActiveStrategy);
+        Assert.False(vpn.IsConnected);
+    }
+
+    [Fact]
+    public async Task FailedHybridStartRestoresPreviousVpn()
+    {
+        FakeDpiProvider dpi = new();
+        FakeVpnProvider vpn = new();
+        FakeHybridProvider hybrid = new();
+        using ModeSwitchStateMachine sm = new(dpi, vpn, new FakeConflictDetector(), new FakeProbe(), new NullLogger(), hybrid);
+        Assert.True((await sm.SwitchAsync(OperationMode.Vpn, DefaultOptions())).Succeeded);
+        hybrid.OnEnable = _ => throw new IOException("Proxy unavailable");
+        SwitchResult result = await sm.SwitchAsync(OperationMode.Hybrid, DefaultOptions());
+        Assert.True(result.RolledBack);
+        Assert.Equal(OperationMode.Vpn, result.ResultingMode);
+        Assert.True(vpn.IsConnected);
+        Assert.False(dpi.IsEnabled);
+        Assert.False(hybrid.IsActive);
+    }
+
+    [Fact]
+    public async Task SingleStrategyCheckRestoresHybridRatherThanLeavingOnlyZapret()
+    {
+        FakeDpiProvider dpi = new();
+        FakeVpnProvider vpn = new();
+        FakeHybridProvider hybrid = new();
+        using ModeSwitchStateMachine sm = new(dpi, vpn, new FakeConflictDetector(), new FakeProbe(), new NullLogger(), hybrid);
+        Assert.True((await sm.SwitchAsync(OperationMode.Hybrid, DefaultOptions() with { StrategyName = "custom.bat" })).Succeeded);
+        await new SingleStrategyCheck(dpi, vpn, sm).RunAsync("chosen.bat", DefaultOptions());
+        Assert.Equal(OperationMode.Hybrid, sm.Snapshot.CurrentMode);
+        Assert.True(hybrid.IsActive);
+        Assert.Equal("custom.bat", dpi.ActiveStrategy);
+    }
+
     private sealed class FakeConflictDetector : IConflictDetector
     {
         public Func<OperationMode, ConflictReport> Handler { get; set; } =

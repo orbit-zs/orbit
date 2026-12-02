@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\VpnZapretTray.UI\ViewModels\ObservableObject.cs" Link="UI\ObservableObject.cs" />
+    <Compile Include="..\..\src\VpnZapretTray.UI\Services\HoverActivation.cs" Link="UI\HoverActivation.cs" />
     <ProjectReference Include="..\..\src\VpnZapretTray.Core\VpnZapretTray.Core.csproj" />
     <ProjectReference Include="..\..\src\VpnZapretTray.Ipc\VpnZapretTray.Ipc.csproj" />
     <ProjectReference Include="..\..\src\VpnZapretTray.Providers\VpnZapretTray.Providers.csproj" />
