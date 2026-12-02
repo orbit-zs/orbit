@@ -1,0 +1,30 @@
+<Project>
+  <PropertyGroup>
+    <!-- Single source of truth for versioning across UI, Service, Installer, and CI -->
+    <VersionPrefix>2.0.0-rc.10</VersionPrefix>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <FileVersion>2.0.0.0</FileVersion>
+    <Product>ORBIT</Product>
+    <Company>orbit-zs</Company>
+    <Authors>orbit-zs</Authors>
+    <Description>Orbital desktop HUD and mode switcher for zapret (DPI bypass), v2rayN (TUN), and Happ VPN on Windows.</Description>
+    <Copyright>Copyright (c) 2026 orbit-zs. Licensed under MIT.</Copyright>
+
+    <!-- Modern C# & strict quality gates -->
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningLevel>9999</WarningLevel>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- Deterministic, reproducible builds -->
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+
+    <!-- Allow building net8.0-windows targets on Linux/macOS CI and dev environments -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>

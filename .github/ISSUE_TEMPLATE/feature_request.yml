@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest an improvement or support for another VPN/DPI tool
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What do you want to add or change
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why it is useful
+      description: What manual workaround are you trying to eliminate?

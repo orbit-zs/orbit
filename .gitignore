@@ -1,0 +1,43 @@
+# .NET build output
+bin/
+obj/
+artifacts/
+dist/
+TestResults/
+*.user
+*.suo
+*.log
+
+# Legacy / release packages
+VpnZapretTray.exe
+!/VpnZapretTray.exe
+VpnZapretTray.old*.exe
+VpnZapretTray-*.zip
+VpnZapretTray-Setup-*.exe
+SHA256SUMS.txt
+
+# IDE & OS
+.vs/
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+Thumbs.db
+.DS_Store
+
+# Local configuration, credentials and diagnostic output
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem
+id_rsa
+id_ed25519
+*.dmp
+/settings.json
+/settings.ini
+/data/
+/logs/
+.avalonia-build-tasks/

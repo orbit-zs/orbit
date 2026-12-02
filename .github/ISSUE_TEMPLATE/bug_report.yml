@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a crash, mode-switch error, or UI issue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: Briefly describe the problem and what you expected to happen.
+    validations:
+      required: true
+  - type: dropdown
+    id: vpn_client
+    attributes:
+      label: VPN client
+      options:
+        - v2rayN (TUN)
+        - v2rayN (Proxy)
+        - Happ VPN
+        - Zapret only / None
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: ORBIT version, Windows 10/11, zapret version, v2rayN/Happ version
+      placeholder: "ORBIT v2.0.0, Windows 11 24H2, zapret 1.10.3, v2rayN 7.25.6"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Switch from Zapret to v2rayN
+        2. ...
+  - type: textarea
+    id: diag
+    attributes:
+      label: Diagnostic bundle / logs
+      description: You can export a diagnostic ZIP in ORBIT -> Diagnostics drawer -> "Экспорт ZIP" and drag it into this issue.

@@ -1,0 +1,453 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VpnZapretTray.UI.ViewModels"
+        x:Class="VpnZapretTray.UI.Views.TrayMenuWindow"
+        x:DataType="vm:MainViewModel"
+        Title="ORBIT Tray"
+        Width="312"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        SystemDecorations="None"
+        ExtendClientAreaToDecorationsHint="False"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        TransparencyBackgroundFallback="Transparent"
+        ClipToBounds="False">
+
+  <Window.Styles>
+    <Style Selector="Button.tray-mode-row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <Border.Transitions>
+              <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.12" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+              </Transitions>
+            </Border.Transitions>
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Stretch"
+                              VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.tray-mode-row:pointerover">
+      <Setter Property="Background" Value="#16FFFFFF" />
+      <Setter Property="BorderBrush" Value="#24FFFFFF" />
+    </Style>
+    <Style Selector="Button.tray-mode-row.active-zapret">
+      <Setter Property="Background" Value="#2438E1FF" />
+      <Setter Property="BorderBrush" Value="#6638E1FF" />
+    </Style>
+    <Style Selector="Button.tray-mode-row.active-hybrid">
+      <Setter Property="Background" Value="#24FFB020" />
+      <Setter Property="BorderBrush" Value="#66FFB020" />
+    </Style>
+    <Style Selector="Button.tray-mode-row.active-vpn">
+      <Setter Property="Background" Value="#242EE8A5" />
+      <Setter Property="BorderBrush" Value="#662EE8A5" />
+    </Style>
+    <Style Selector="Button.tray-mode-row.active-off">
+      <Setter Property="Background" Value="#249D7BFF" />
+      <Setter Property="BorderBrush" Value="#669D7BFF" />
+    </Style>
+
+    <Style Selector="Button.tray-action-row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <Border.Transitions>
+              <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.12" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+              </Transitions>
+            </Border.Transitions>
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Stretch"
+                              VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.tray-action-row:pointerover">
+      <Setter Property="Background" Value="#16FFFFFF" />
+      <Setter Property="BorderBrush" Value="#20FFFFFF" />
+    </Style>
+    <Style Selector="Button.tray-action-row.danger:pointerover">
+      <Setter Property="Background" Value="#26F06565" />
+      <Setter Property="BorderBrush" Value="#55F06565" />
+    </Style>
+
+    <Style Selector="Button.tray-strategy-item">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Stretch"
+                              VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.tray-strategy-item:pointerover">
+      <Setter Property="Background" Value="#1AFFFFFF" />
+    </Style>
+    <Style Selector="Button.tray-strategy-item.selected">
+      <Setter Property="Background" Value="#2438E1FF" />
+    </Style>
+  </Window.Styles>
+
+  <Border Padding="12,10,12,14">
+    <Border x:Name="MenuCard"
+            CornerRadius="18"
+            Background="#F010131E"
+            BorderBrush="{StaticResource GlassRimBorderBrush}"
+            BorderThickness="1"
+            ClipToBounds="True"
+            BoxShadow="0 14 36 0 #C8000000">
+      <Border.RenderTransform>
+        <TranslateTransform Y="0" />
+      </Border.RenderTransform>
+      <Border.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.13" Easing="CubicEaseOut" />
+        </Transitions>
+      </Border.Transitions>
+
+      <Grid ClipToBounds="True">
+        <!-- Mode-tinted top glow (matches main ORBIT capsule) -->
+        <Border x:Name="TopGlowBackdrop" IsHitTestVisible="False">
+          <Border.Background>
+            <RadialGradientBrush Center="20%,0%" GradientOrigin="20%,0%" RadiusX="85%" RadiusY="55%">
+              <GradientStop Color="#2C7C5CFF" Offset="0" />
+              <GradientStop Color="#007C5CFF" Offset="1" />
+            </RadialGradientBrush>
+          </Border.Background>
+        </Border>
+
+        <StackPanel Margin="10,10,10,10" Spacing="8">
+          <!-- 1. Branded Header with Mini Mascot Medallion + Status Pill -->
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,2,2,0">
+            <Border x:Name="HeaderMedallionBorder"
+                    Width="42"
+                    Height="42"
+                    CornerRadius="999"
+                    Background="#E811131D"
+                    BorderBrush="#999D7BFF"
+                    BorderThickness="1.5"
+                    ClipToBounds="True">
+              <Image x:Name="HeaderPortrait"
+                     Width="56"
+                     Height="74"
+                     Margin="-2,3,0,0"
+                     Stretch="UniformToFill"
+                     VerticalAlignment="Top"
+                     HorizontalAlignment="Center"
+                     RenderOptions.BitmapInterpolationMode="HighQuality" />
+            </Border>
+
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,6,0" Spacing="2">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="ORBIT"
+                           FontSize="13"
+                           FontWeight="Bold"
+                           LetterSpacing="1.6"
+                           Foreground="{StaticResource TextPrimaryBrush}" />
+                <Border Background="#18FFFFFF"
+                        BorderBrush="#24FFFFFF"
+                        BorderThickness="1"
+                        CornerRadius="999"
+                        Padding="6,1"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="{Binding AppVersionDisplay}"
+                             FontSize="10"
+                             FontWeight="Medium"
+                             Foreground="{StaticResource TextSecondaryBrush}" />
+                </Border>
+              </StackPanel>
+
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse x:Name="HeaderStatusDot" Width="7" Height="7" Fill="#9D7BFF" />
+                <TextBlock x:Name="HeaderStatusText"
+                           Text="{Binding TelemetryLine}"
+                           FontSize="11.5"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="168" />
+              </StackPanel>
+            </StackPanel>
+
+            <Button Grid.Column="2"
+                    Classes="orbit-chrome"
+                    Width="28"
+                    Height="28"
+                    Click="OnOpenPanelClick"
+                    ToolTip.Tip="Развернуть панель ORBIT">
+              <PathIcon Data="{StaticResource IconExternal}"
+                        Width="12"
+                        Height="12"
+                        Foreground="{StaticResource TextSecondaryBrush}" />
+            </Button>
+          </Grid>
+
+          <!-- 2. Mode Switcher Block (ZAPRET / VPN / OFF) -->
+          <Border Background="#7A090B12"
+                  BorderBrush="#1AFFFFFF"
+                  BorderThickness="1"
+                  CornerRadius="13"
+                  Padding="4">
+            <StackPanel Spacing="2">
+              <Button x:Name="ZapretModeButton"
+                      Classes="tray-mode-row"
+                      Click="OnZapretClick">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconShieldBolt}"
+                            Width="15"
+                            Height="15"
+                            Foreground="{StaticResource ZapretAccentBrush}"
+                            VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
+                    <TextBlock Text="ZAPRET"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}" />
+                  </StackPanel>
+                  <Border Grid.Column="2"
+                          Background="#14FFFFFF"
+                          BorderBrush="#1FFFFFFF"
+                          BorderThickness="1"
+                          CornerRadius="6"
+                          Padding="6,2"
+                          VerticalAlignment="Center"
+                          IsVisible="{Binding HotkeysEnabled}">
+                    <TextBlock Text="{Binding HotkeyZapret}"
+                               FontSize="10"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                  </Border>
+                </Grid>
+              </Button>
+
+              <Button x:Name="HybridModeButton"
+                      Classes="tray-mode-row"
+                      Click="OnHybridClick">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconLayers}"
+                            Width="15"
+                            Height="15"
+                            Foreground="{StaticResource HybridAccentBrush}"
+                            VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
+                    <TextBlock Text="ГИБРИД (Zapret + Proxy)"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}" />
+                  </StackPanel>
+                  <Border Grid.Column="2"
+                          Background="#14FFFFFF"
+                          BorderBrush="#1FFFFFFF"
+                          BorderThickness="1"
+                          CornerRadius="6"
+                          Padding="6,2"
+                          VerticalAlignment="Center"
+                          IsVisible="{Binding HotkeysEnabled}">
+                    <TextBlock Text="{Binding HotkeyHybrid}"
+                               FontSize="10"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                  </Border>
+                </Grid>
+              </Button>
+
+              <Button x:Name="VpnModeButton"
+                      Classes="tray-mode-row"
+                      Click="OnVpnClick">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconGlobe}"
+                            Width="15"
+                            Height="15"
+                            Foreground="{StaticResource VpnAccentBrush}"
+                            VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="VpnModeTitle"
+                               Text="{Binding VpnSwitchLabel}"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}" />
+                  </StackPanel>
+                  <Border Grid.Column="2"
+                          Background="#14FFFFFF"
+                          BorderBrush="#1FFFFFFF"
+                          BorderThickness="1"
+                          CornerRadius="6"
+                          Padding="6,2"
+                          VerticalAlignment="Center"
+                          IsVisible="{Binding HotkeysEnabled}">
+                    <TextBlock Text="{Binding HotkeyVpn}"
+                               FontSize="10"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                  </Border>
+                </Grid>
+              </Button>
+
+              <Button x:Name="OffModeButton"
+                      Classes="tray-mode-row"
+                      Click="OnOffClick">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconPower}"
+                            Width="14"
+                            Height="14"
+                            Foreground="{StaticResource OffAccentBrush}"
+                            VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1"
+                             Margin="9,0,6,0"
+                             Text="Выключить"
+                             FontSize="12.5"
+                             FontWeight="Medium"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             VerticalAlignment="Center" />
+                  <Border Grid.Column="2"
+                          Background="#14FFFFFF"
+                          BorderBrush="#1FFFFFFF"
+                          BorderThickness="1"
+                          CornerRadius="6"
+                          Padding="6,2"
+                          VerticalAlignment="Center"
+                          IsVisible="{Binding HotkeysEnabled}">
+                    <TextBlock Text="{Binding HotkeyOff}"
+                               FontSize="10"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                  </Border>
+                </Grid>
+              </Button>
+            </StackPanel>
+          </Border>
+
+          <!-- 3. Inline Strategy Selector Accordion -->
+          <Border Background="#580B0D16"
+                  BorderBrush="#1AFFFFFF"
+                  BorderThickness="1"
+                  CornerRadius="12"
+                  Padding="4">
+            <StackPanel Spacing="4">
+              <Button Classes="tray-action-row" Click="OnToggleStrategiesClick">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconLayers}"
+                            Width="14"
+                            Height="14"
+                            Foreground="{StaticResource ZapretAccentBrush}"
+                            VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="Стратегия Zapret"
+                               FontSize="10.5"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock x:Name="CurrentStrategyText"
+                               Text="general"
+                               FontSize="12"
+                               FontWeight="Medium"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               MaxWidth="194" />
+                  </StackPanel>
+                  <TextBlock x:Name="StrategyChevron"
+                             Grid.Column="2"
+                             Text="▸"
+                             FontSize="12"
+                             Foreground="{StaticResource TextSecondaryBrush}"
+                             VerticalAlignment="Center" />
+                </Grid>
+              </Button>
+
+              <ScrollViewer x:Name="StrategyScrollViewer"
+                            IsVisible="False"
+                            MaxHeight="168"
+                            VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="StrategyListPanel" Margin="2,0,2,2" Spacing="2" />
+              </ScrollViewer>
+            </StackPanel>
+          </Border>
+
+          <!-- 4. Window & Exit Footer Actions -->
+          <StackPanel Spacing="2">
+            <Grid ColumnDefinitions="*,6,*">
+              <Button Grid.Column="0"
+                      Classes="glass-btn"
+                      Padding="8,7"
+                      Click="OnOpenPanelClick">
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                  <PathIcon Data="{StaticResource IconSliders}" Width="12" Height="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                  <TextBlock Text="Панель" FontSize="12" />
+                </StackPanel>
+              </Button>
+
+              <Button Grid.Column="2"
+                      Classes="glass-btn"
+                      Padding="8,7"
+                      Click="OnShowSphereClick">
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                  <PathIcon Data="{StaticResource IconSpark}" Width="12" Height="12" Foreground="{StaticResource OffAccentBrush}" />
+                  <TextBlock Text="Сфера" FontSize="12" />
+                </StackPanel>
+              </Button>
+            </Grid>
+
+            <Border Height="1" Background="#16FFFFFF" Margin="4,4,4,2" />
+
+            <Button Classes="tray-action-row danger" Click="OnExitClick">
+              <Grid ColumnDefinitions="Auto,*">
+                <PathIcon Data="{StaticResource IconPower}"
+                          Width="13"
+                          Height="13"
+                          Foreground="{StaticResource DangerAccentBrush}"
+                          VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           Margin="9,0,0,0"
+                           Text="Выйти из ORBIT"
+                           FontSize="12"
+                           FontWeight="Medium"
+                           Foreground="#F5B4B4"
+                           VerticalAlignment="Center" />
+              </Grid>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Border>
+</Window>

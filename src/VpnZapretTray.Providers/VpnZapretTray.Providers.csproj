@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>VpnZapretTray.Providers</RootNamespace>
+    <AssemblyName>VpnZapretTray.Providers</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\VpnZapretTray.Core\VpnZapretTray.Core.csproj" />
+    <ProjectReference Include="..\VpnZapretTray.Ipc\VpnZapretTray.Ipc.csproj" />
+    <PackageReference Include="Microsoft.Win32.Registry" />
+    <PackageReference Include="System.Security.Principal.Windows" />
+  </ItemGroup>
+</Project>

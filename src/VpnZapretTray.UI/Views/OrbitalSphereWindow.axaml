@@ -1,0 +1,149 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VpnZapretTray.UI.ViewModels"
+        x:Class="VpnZapretTray.UI.Views.OrbitalSphereWindow"
+        x:DataType="vm:MainViewModel"
+        Title="ORBIT"
+        Width="184"
+        Height="208"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        SystemDecorations="None"
+        ExtendClientAreaToDecorationsHint="False"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        TransparencyBackgroundFallback="Transparent">
+
+  <Window.Styles>
+    <!-- Dual counter-rotating orbital arcs (toggled by .spinning class) -->
+    <Style Selector="Ellipse#OrbitArc1.spinning">
+      <Style.Animations>
+        <Animation Duration="0:0:4.2" IterationCount="INFINITE">
+          <KeyFrame Cue="0%">
+            <Setter Property="RotateTransform.Angle" Value="0" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="RotateTransform.Angle" Value="360" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+
+    <Style Selector="Ellipse#OrbitArc2.spinning">
+      <Style.Animations>
+        <Animation Duration="0:0:7.4" IterationCount="INFINITE">
+          <KeyFrame Cue="0%">
+            <Setter Property="RotateTransform.Angle" Value="360" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="RotateTransform.Angle" Value="0" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="164,*" Cursor="Hand">
+    <!-- Circular Orbital Medallion Area -->
+    <Grid Grid.Row="0" Width="164" Height="164" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <!-- Outer Ambient Glow -->
+      <Ellipse x:Name="SphereGlow" Width="156" Height="156" IsHitTestVisible="False">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#487C5CFF" Offset="0.55" />
+            <GradientStop Color="#007C5CFF" Offset="1" />
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+
+      <!-- Click Light-Wave Ripple -->
+      <Ellipse x:Name="RippleRing"
+               Width="122" Height="122"
+               Stroke="#AA38E1FF"
+               StrokeThickness="2"
+               Opacity="0"
+               IsHitTestVisible="False"
+               RenderTransformOrigin="50%,50%">
+        <Ellipse.RenderTransform>
+          <ScaleTransform ScaleX="1" ScaleY="1" />
+        </Ellipse.RenderTransform>
+        <Ellipse.Transitions>
+          <Transitions>
+            <DoubleTransition Property="Opacity" Duration="0:0:0.42" Easing="CubicEaseOut" />
+          </Transitions>
+        </Ellipse.Transitions>
+      </Ellipse>
+
+      <!-- Counter-rotating thin orbital arcs -->
+      <Ellipse x:Name="OrbitArc1"
+               Classes="spinning"
+               Width="136" Height="136"
+               Stroke="#CC9D7BFF"
+               StrokeThickness="1.4"
+               StrokeDashArray="34,18,8,24"
+               RenderTransformOrigin="50%,50%"
+               IsHitTestVisible="False" />
+
+      <Ellipse x:Name="OrbitArc2"
+               Classes="spinning"
+               Width="148" Height="148"
+               Stroke="#669D7BFF"
+               StrokeThickness="1.1"
+               StrokeDashArray="18,32,6,28"
+               RenderTransformOrigin="50%,50%"
+               IsHitTestVisible="False" />
+
+      <!-- Circular Mascot Medallion -->
+      <Border x:Name="MedallionBorder"
+              Width="120" Height="120"
+              CornerRadius="999"
+              Background="#E811131D"
+              BorderBrush="#AA9D7BFF"
+              BorderThickness="1.6"
+              ClipToBounds="True"
+              BoxShadow="0 10 28 0 #AA000000">
+        <Grid ClipToBounds="True">
+          <Image x:Name="SpherePortrait"
+                 Width="168" Height="228"
+                 Stretch="UniformToFill"
+                 Margin="-6,10,0,0"
+                 VerticalAlignment="Top"
+                 HorizontalAlignment="Center"
+                 RenderOptions.BitmapInterpolationMode="HighQuality" />
+          <!-- Subtle top inner glass specular highlight -->
+          <Ellipse Width="120" Height="120" IsHitTestVisible="False">
+            <Ellipse.Fill>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#22FFFFFF" Offset="0" />
+                <GradientStop Color="#00FFFFFF" Offset="0.38" />
+                <GradientStop Color="#350A0C12" Offset="1" />
+              </LinearGradientBrush>
+            </Ellipse.Fill>
+          </Ellipse>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- Minimal Status Tag Below Sphere -->
+    <Border Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Background="#CC10131C"
+            BorderBrush="#24FFFFFF"
+            BorderThickness="1"
+            CornerRadius="999"
+            Padding="10,3">
+      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Ellipse x:Name="StatusDot" Width="6" Height="6" Fill="#9D7BFF" />
+        <TextBlock x:Name="StatusLabel"
+                   Text="ВЫКЛ"
+                   FontSize="10.5"
+                   FontWeight="SemiBold"
+                   LetterSpacing="0.9"
+                   Foreground="#E8ECF6" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

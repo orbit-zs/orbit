@@ -1,0 +1,13 @@
+# Enforce LF line endings on checkout to match .editorconfig (end_of_line = lf)
+# and prevent dotnet format ENDOFLINE failures on Windows runners.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.iss text eol=crlf
+
+*.ico binary
+*.png binary
+*.exe binary
+*.dll binary
+*.zip binary

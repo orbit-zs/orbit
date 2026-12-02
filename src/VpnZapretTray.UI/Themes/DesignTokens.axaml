@@ -1,0 +1,295 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <!-- ORBIT Glass & Obsidian Tokens -->
+    <Color x:Key="GlassBaseColor">#DC12141E</Color>
+    <Color x:Key="GlassDrawerColor">#E4131521</Color>
+    <Color x:Key="GlassInputColor">#880B0D14</Color>
+    <Color x:Key="GlassChipColor">#22FFFFFF</Color>
+    <Color x:Key="BorderHairlineColor">#1FFFFFFF</Color>
+    <Color x:Key="BorderTopHighlightColor">#42FFFFFF</Color>
+
+    <Color x:Key="TextPrimaryColor">#F2F4FA</Color>
+    <Color x:Key="TextSecondaryColor">#9BA3B8</Color>
+    <Color x:Key="TextMutedColor">#666E84</Color>
+
+    <!-- Mode Semantic Neon Accents -->
+    <Color x:Key="OffAccentColor">#A78BFA</Color>
+    <Color x:Key="OffGlowColor">#7C5CFF</Color>
+    <Color x:Key="ZapretAccentColor">#38E1FF</Color>
+    <Color x:Key="ZapretGlowColor">#22D3EE</Color>
+    <Color x:Key="HybridAccentColor">#FFB020</Color>
+    <Color x:Key="HybridGlowColor">#F59E0B</Color>
+    <Color x:Key="VpnAccentColor">#2EE8A5</Color>
+    <Color x:Key="VpnGlowColor">#10B981</Color>
+    <Color x:Key="WarnAccentColor">#F5A524</Color>
+    <Color x:Key="DangerAccentColor">#F06565</Color>
+
+    <SolidColorBrush x:Key="GlassBaseBrush" Color="{StaticResource GlassBaseColor}" />
+    <SolidColorBrush x:Key="GlassDrawerBrush" Color="{StaticResource GlassDrawerColor}" />
+    <SolidColorBrush x:Key="GlassInputBrush" Color="{StaticResource GlassInputColor}" />
+    <SolidColorBrush x:Key="BorderHairlineBrush" Color="{StaticResource BorderHairlineColor}" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}" />
+
+    <SolidColorBrush x:Key="OffAccentBrush" Color="{StaticResource OffAccentColor}" />
+    <SolidColorBrush x:Key="OffGlowBrush" Color="{StaticResource OffGlowColor}" />
+    <SolidColorBrush x:Key="ZapretAccentBrush" Color="{StaticResource ZapretAccentColor}" />
+    <SolidColorBrush x:Key="ZapretGlowBrush" Color="{StaticResource ZapretGlowColor}" />
+    <SolidColorBrush x:Key="HybridAccentBrush" Color="{StaticResource HybridAccentColor}" />
+    <SolidColorBrush x:Key="HybridGlowBrush" Color="{StaticResource HybridGlowColor}" />
+    <SolidColorBrush x:Key="VpnAccentBrush" Color="{StaticResource VpnAccentColor}" />
+    <SolidColorBrush x:Key="VpnGlowBrush" Color="{StaticResource VpnGlowColor}" />
+    <SolidColorBrush x:Key="WarnAccentBrush" Color="{StaticResource WarnAccentColor}" />
+    <SolidColorBrush x:Key="DangerAccentBrush" Color="{StaticResource DangerAccentColor}" />
+
+    <LinearGradientBrush x:Key="GlassRimBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+      <GradientStop Color="#45FFFFFF" Offset="0" />
+      <GradientStop Color="#18FFFFFF" Offset="0.45" />
+      <GradientStop Color="#0EFFFFFF" Offset="1" />
+    </LinearGradientBrush>
+  </Styles.Resources>
+
+  <Style Selector="Window">
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+
+  <!-- Minimal Round Chrome Buttons inside Capsule -->
+  <Style Selector="Button.orbit-chrome">
+    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="BorderBrush" Value="#24FFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}">
+          <Border.Transitions>
+            <Transitions>
+              <BrushTransition Property="Background" Duration="0:0:0.14" />
+              <BrushTransition Property="BorderBrush" Duration="0:0:0.14" />
+            </Transitions>
+          </Border.Transitions>
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.orbit-chrome:pointerover">
+    <Setter Property="Background" Value="#26FFFFFF" />
+    <Setter Property="BorderBrush" Value="#48FFFFFF" />
+  </Style>
+  <Style Selector="Button.orbit-chrome.close:pointerover">
+    <Setter Property="Background" Value="#3CF06565" />
+    <Setter Property="BorderBrush" Value="#66F06565" />
+  </Style>
+
+  <!-- Floating Bottom Dock Circular Icon Buttons -->
+  <Style Selector="ToggleButton.dock-orb">
+    <Setter Property="Background" Value="#CC151824" />
+    <Setter Property="BorderBrush" Value="#26FFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="#9BA3B8" />
+    <Setter Property="Width" Value="42" />
+    <Setter Property="Height" Value="42" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                BoxShadow="0 6 18 0 #70000000">
+          <Border.Transitions>
+            <Transitions>
+              <BrushTransition Property="Background" Duration="0:0:0.18" />
+              <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+            </Transitions>
+          </Border.Transitions>
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.dock-orb:pointerover">
+    <Setter Property="Background" Value="#E61E2334" />
+    <Setter Property="BorderBrush" Value="#48FFFFFF" />
+    <Setter Property="Foreground" Value="#F2F4FA" />
+    <Setter Property="RenderTransform" Value="translateY(-2px)" />
+  </Style>
+  <Style Selector="ToggleButton.dock-orb:checked">
+    <Setter Property="Background" Value="#3038E1FF" />
+    <Setter Property="BorderBrush" Value="#AA38E1FF" />
+    <Setter Property="Foreground" Value="#38E1FF" />
+    <Setter Property="RenderTransform" Value="translateY(-2px)" />
+  </Style>
+
+  <!-- Glass Action Buttons -->
+  <Style Selector="Button.glass-btn">
+    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="#24FFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <Border.Transitions>
+            <Transitions>
+              <BrushTransition Property="Background" Duration="0:0:0.15" />
+              <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+            </Transitions>
+          </Border.Transitions>
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.glass-btn:pointerover">
+    <Setter Property="Background" Value="#22FFFFFF" />
+    <Setter Property="BorderBrush" Value="#40FFFFFF" />
+  </Style>
+  <Style Selector="Button.glass-btn:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.97)" />
+  </Style>
+
+  <Style Selector="Button.glass-accent">
+    <Setter Property="Background" Value="#2838E1FF" />
+    <Setter Property="Foreground" Value="#BDF4FF" />
+    <Setter Property="BorderBrush" Value="#8838E1FF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <Border.Transitions>
+            <Transitions>
+              <BrushTransition Property="Background" Duration="0:0:0.15" />
+            </Transitions>
+          </Border.Transitions>
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.glass-accent:pointerover">
+    <Setter Property="Background" Value="#3E38E1FF" />
+  </Style>
+
+  <!-- Keycap Pill for Hotkeys -->
+  <Style Selector="Border.keycap">
+    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="BorderBrush" Value="#2AFFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="MinWidth" Value="38" />
+  </Style>
+
+  <!-- Dark Glass Inputs -->
+  <Style Selector="TextBox.glass-input">
+    <Setter Property="Background" Value="{StaticResource GlassInputBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="#22FFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="TextBox.glass-input:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{StaticResource ZapretAccentBrush}" />
+  </Style>
+
+  <Style Selector="ComboBox.glass-combo">
+    <Setter Property="Background" Value="{StaticResource GlassInputBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="#22FFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+
+  <Style Selector="ToggleSwitch">
+    <Setter Property="OnContent" Value="{x:Null}" />
+    <Setter Property="OffContent" Value="{x:Null}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="ProgressBar">
+    <Setter Property="Background" Value="#18FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource ZapretAccentBrush}" />
+    <Setter Property="CornerRadius" Value="999" />
+  </Style>
+
+  <!-- Branded Obsidian Glass Context Menus -->
+  <Style Selector="ContextMenu">
+    <Setter Property="Background" Value="#F010131E" />
+    <Setter Property="BorderBrush" Value="#2EFFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="5" />
+  </Style>
+
+  <Style Selector="MenuItem">
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="10,7" />
+  </Style>
+  <Style Selector="MenuItem:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="#2438E1FF" />
+  </Style>
+</Styles>

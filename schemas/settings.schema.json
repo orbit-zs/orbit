@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vpnzaprettray.local/schemas/settings.schema.json",
+  "title": "VpnZapretTray Settings",
+  "type": "object",
+  "required": ["schemaVersion"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "integer", "const": 2 },
+    "zapretPath": { "type": "string" },
+    "strategy": { "type": "string" },
+    "vpnClient": { "type": "string", "enum": ["Auto", "Happ", "V2rayN", "AmneziaVpn", "Warp", "Nekoray", "Hysteria"] },
+    "happPath": { "type": "string" },
+    "v2rayNPath": { "type": "string" },
+    "amneziaVpnPath": { "type": "string" },
+    "warpPath": { "type": "string" },
+    "nekorayPath": { "type": "string" },
+    "hysteriaPath": { "type": "string" },
+    "v2rayNEnableTun": { "type": "boolean" },
+    "autoConnectHapp": { "type": "boolean" },
+    "startMinimized": { "type": "boolean" },
+    "animateOrbitalSphere": { "type": "boolean" },
+    "hideHappWindow": { "type": "boolean" },
+    "includePrereleaseUpdates": { "type": ["boolean", "null"] },
+    "checkAppUpdatesAutomatically": { "type": "boolean" },
+    "firstRunCompleted": { "type": "boolean" },
+    "setupRevision": { "type": "integer", "minimum": 0 },
+    "enableZapretMode": { "type": "boolean" },
+    "enableVpnMode": { "type": "boolean" },
+    "enableHybridMode": { "type": "boolean" },
+    "autoResolveConflicts": { "type": "boolean" },
+    "verifyConnectivityAfterSwitch": { "type": "boolean" },
+    "connectivityEndpoints": {
+      "type": "array",
+      "items": { "type": "string", "format": "uri" }
+    },
+    "hybrid": {
+      "type": "object",
+      "properties": {
+        "enableSystemPac": { "type": "boolean" },
+        "routeAiThroughProxy": { "type": "boolean" },
+        "routeSocialThroughProxy": { "type": "boolean" },
+        "routeMediaAndDevThroughProxy": { "type": "boolean" },
+        "useCustomProxyEndpoint": { "type": "boolean" },
+        "customProxyHost": { "type": "string" },
+        "customProxySocksPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "customProxyHttpPort": { "type": ["integer", "null"], "minimum": 1, "maximum": 65535 },
+        "customProxyDomains": { "type": "array", "items": { "type": "string" } },
+        "directDomains": { "type": "array", "items": { "type": "string" } },
+        "proxyAppExecutables": { "type": "array", "items": { "type": "string" } },
+        "proxiFyreExePath": { "type": "string" },
+        "enableTelegramWsProxy": { "type": "boolean" },
+        "telegramWsProxyPath": { "type": "string" }
+      }
+    },
+    "hotkeys": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "switchZapret": { "type": "string" },
+        "switchHybrid": { "type": "string" },
+        "switchVpn": { "type": "string" },
+        "switchOff": { "type": "string" },
+        "toggleWindow": { "type": "string" }
+      }
+    },
+    "updateCache": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "assetDigest": { "type": "string" },
+          "eTag": { "type": "string" },
+          "latestVersion": { "type": "string" },
+          "downloadUrl": { "type": "string" },
+          "checksumsUrl": { "type": "string" },
+          "checkedAtUtc": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

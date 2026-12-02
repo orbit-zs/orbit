@@ -1,0 +1,228 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="VpnZapretTray.UI.Controls.MascotStageControl"
+             ClipToBounds="False">
+  <UserControl.Styles>
+    <!-- Gentle 4-second vertical levitation idle animation -->
+    <Style Selector="Grid#FloatHost">
+      <Style.Animations>
+        <Animation Duration="0:0:4.0" IterationCount="INFINITE" Easing="SineEaseInOut">
+          <KeyFrame Cue="0%">
+            <Setter Property="TranslateTransform.Y" Value="0" />
+          </KeyFrame>
+          <KeyFrame Cue="50%">
+            <Setter Property="TranslateTransform.Y" Value="-4" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="TranslateTransform.Y" Value="0" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+
+    <!-- Backlight breathing aura -->
+    <Style Selector="Ellipse.aura-pulse">
+      <Style.Animations>
+        <Animation Duration="0:0:3.2" IterationCount="INFINITE" Easing="SineEaseInOut">
+          <KeyFrame Cue="0%">
+            <Setter Property="Opacity" Value="0.65" />
+          </KeyFrame>
+          <KeyFrame Cue="50%">
+            <Setter Property="Opacity" Value="1.0" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="Opacity" Value="0.65" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+
+    <!-- Rotating VPN holographic tunnel rings -->
+    <Style Selector="Ellipse.tunnel-ring-cw">
+      <Style.Animations>
+        <Animation Duration="0:0:11" IterationCount="INFINITE">
+          <KeyFrame Cue="0%">
+            <Setter Property="RotateTransform.Angle" Value="0" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="RotateTransform.Angle" Value="360" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+    <Style Selector="Ellipse.tunnel-ring-ccw">
+      <Style.Animations>
+        <Animation Duration="0:0:16" IterationCount="INFINITE">
+          <KeyFrame Cue="0%">
+            <Setter Property="RotateTransform.Angle" Value="360" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="RotateTransform.Angle" Value="0" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+
+    <!-- Rising digital particles in Zapret mode -->
+    <Style Selector="Canvas#ParticlesLayer Border.p1">
+      <Style.Animations>
+        <Animation Duration="0:0:2.8" IterationCount="INFINITE">
+          <KeyFrame Cue="0%">
+            <Setter Property="TranslateTransform.Y" Value="0" />
+            <Setter Property="Opacity" Value="0" />
+          </KeyFrame>
+          <KeyFrame Cue="25%">
+            <Setter Property="Opacity" Value="0.9" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="TranslateTransform.Y" Value="-85" />
+            <Setter Property="Opacity" Value="0" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+    <Style Selector="Canvas#ParticlesLayer Border.p2">
+      <Style.Animations>
+        <Animation Duration="0:0:3.5" IterationCount="INFINITE">
+          <KeyFrame Cue="0%">
+            <Setter Property="TranslateTransform.Y" Value="0" />
+            <Setter Property="Opacity" Value="0" />
+          </KeyFrame>
+          <KeyFrame Cue="30%">
+            <Setter Property="Opacity" Value="0.75" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="TranslateTransform.Y" Value="-100" />
+            <Setter Property="Opacity" Value="0" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ClipToBounds="False">
+    <!-- Mode-specific ambient backlights & holographic rings -->
+    <Ellipse x:Name="AuraViolet"
+             Classes="aura-pulse"
+             Width="220" Height="220"
+             HorizontalAlignment="Right"
+             VerticalAlignment="Bottom"
+             Margin="0,0,24,4"
+             IsHitTestVisible="False">
+      <Ellipse.Fill>
+        <RadialGradientBrush>
+          <GradientStop Color="#448B5CF6" Offset="0" />
+          <GradientStop Color="#008B5CF6" Offset="1" />
+        </RadialGradientBrush>
+      </Ellipse.Fill>
+      <Ellipse.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.35" />
+        </Transitions>
+      </Ellipse.Transitions>
+    </Ellipse>
+
+    <Ellipse x:Name="AuraCyan"
+             Classes="aura-pulse"
+             Width="230" Height="230"
+             HorizontalAlignment="Right"
+             VerticalAlignment="Bottom"
+             Margin="0,0,20,0"
+             IsVisible="False"
+             IsHitTestVisible="False">
+      <Ellipse.Fill>
+        <RadialGradientBrush>
+          <GradientStop Color="#5238E1FF" Offset="0" />
+          <GradientStop Color="#0038E1FF" Offset="1" />
+        </RadialGradientBrush>
+      </Ellipse.Fill>
+    </Ellipse>
+
+    <Grid x:Name="VpnTunnelLayer"
+          HorizontalAlignment="Right"
+          VerticalAlignment="Bottom"
+          Margin="0,0,18,0"
+          Width="230" Height="230"
+          IsVisible="False"
+          IsHitTestVisible="False">
+      <Ellipse>
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#4C2EE8A5" Offset="0" />
+            <GradientStop Color="#228B5CF6" Offset="0.55" />
+            <GradientStop Color="#0010B981" Offset="1" />
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Classes="tunnel-ring-cw"
+               Width="206" Height="206"
+               Stroke="#882EE8A5"
+               StrokeThickness="1.5"
+               StrokeDashArray="18,10,4,10"
+               RenderTransformOrigin="50%,50%" />
+      <Ellipse Classes="tunnel-ring-ccw"
+               Width="172" Height="172"
+               Stroke="#77A78BFA"
+               StrokeThickness="1.2"
+               StrokeDashArray="10,14"
+               RenderTransformOrigin="50%,50%" />
+    </Grid>
+
+    <!-- Zapret Rising Digital Particles -->
+    <Canvas x:Name="ParticlesLayer"
+            Width="260" Height="220"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            IsVisible="False"
+            IsHitTestVisible="False">
+      <Border Classes="p1" Canvas.Left="46" Canvas.Top="170" Width="4" Height="4" CornerRadius="1" Background="#38E1FF" />
+      <Border Classes="p2" Canvas.Left="76" Canvas.Top="190" Width="3" Height="3" CornerRadius="1" Background="#7DF0FF" />
+      <Border Classes="p1" Canvas.Left="208" Canvas.Top="165" Width="4" Height="4" CornerRadius="1" Background="#38E1FF" />
+      <Border Classes="p2" Canvas.Left="228" Canvas.Top="185" Width="3" Height="3" CornerRadius="1" Background="#A5F3FC" />
+      <Border Classes="p1" Canvas.Left="124" Canvas.Top="180" Width="3" Height="3" CornerRadius="1" Background="#38E1FF" />
+    </Canvas>
+
+    <!-- Pop-out Mascot Sprites (idle levitation + mode cross-fade, 8px headroom above headphones) -->
+    <Grid x:Name="FloatHost"
+          HorizontalAlignment="Right"
+          VerticalAlignment="Bottom"
+          Margin="0,0,14,0"
+          Width="232"
+          Height="310"
+          ClipToBounds="False"
+          IsHitTestVisible="False">
+      <Image x:Name="ImgOff"
+             Stretch="Uniform"
+             RenderOptions.BitmapInterpolationMode="HighQuality"
+             Opacity="1">
+        <Image.Transitions>
+          <Transitions>
+            <DoubleTransition Property="Opacity" Duration="0:0:0.26" Easing="CubicEaseOut" />
+          </Transitions>
+        </Image.Transitions>
+      </Image>
+
+      <Image x:Name="ImgZapret"
+             Stretch="Uniform"
+             RenderOptions.BitmapInterpolationMode="HighQuality"
+             Opacity="0">
+        <Image.Transitions>
+          <Transitions>
+            <DoubleTransition Property="Opacity" Duration="0:0:0.26" Easing="CubicEaseOut" />
+          </Transitions>
+        </Image.Transitions>
+      </Image>
+
+      <Image x:Name="ImgVpn"
+             Stretch="Uniform"
+             RenderOptions.BitmapInterpolationMode="HighQuality"
+             Opacity="0">
+        <Image.Transitions>
+          <Transitions>
+            <DoubleTransition Property="Opacity" Duration="0:0:0.26" Easing="CubicEaseOut" />
+          </Transitions>
+        </Image.Transitions>
+      </Image>
+    </Grid>
+  </Grid>
+</UserControl>
