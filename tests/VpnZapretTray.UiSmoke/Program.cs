@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Threading;
@@ -12,8 +13,13 @@ namespace VpnZapretTray.UiSmoke;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "--desktop")
+        {
+            DesktopSmoke.RunAsync(args[1], args[2]).GetAwaiter().GetResult();
+            return;
+        }
         AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting();
         foreach (OperationMode mode in Enum.GetValues<OperationMode>())
         {
@@ -80,11 +86,11 @@ internal static class Program
 
     private sealed class SmokeLogger : IAppLogger
     {
-        public List<string> Messages { get; } = [];
+        public ConcurrentQueue<string> Messages { get; } = new();
         public event Action<AppLogEntry>? EntryLogged;
         public void Log(AppLogLevel level, string category, string message, Exception? exception = null)
         {
-            Messages.Add(message);
+            Messages.Enqueue(message);
             EntryLogged?.Invoke(new AppLogEntry(DateTimeOffset.UtcNow, level, category, message, exception?.ToString()));
         }
         public IReadOnlyList<AppLogEntry> GetRecentEntries() => [];
