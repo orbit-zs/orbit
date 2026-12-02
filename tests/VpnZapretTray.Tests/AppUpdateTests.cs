@@ -281,6 +281,39 @@ public sealed class AppUpdateTests
         Assert.Equal($"https://github.com/orbit-zs/orbit/releases/download/v{expected}/SHA256SUMS.txt", release.ChecksumsUrl);
     }
 
+    [Fact]
+    public async Task SelfUpdateFallsBackToReleasesAtomWhenApiReturnsEmptyArray()
+    {
+        const string atomFeed = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <entry>
+                <id>tag:github.com,2008:Repository/1/v2.0.0-rc.11</id>
+                <link rel="alternate" type="text/html" href="https://github.com/orbit-zs/orbit/releases/tag/v2.0.0-rc.11"/>
+                <title>ORBIT 2.0 RC 11</title>
+              </entry>
+            </feed>
+            """;
+
+        using Handler handler = new(request =>
+        {
+            if (request.RequestUri!.AbsoluteUri.EndsWith("/releases.atom", StringComparison.Ordinal))
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(atomFeed) };
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("[]") };
+        });
+
+        using GitHubUpdateService service = new("2.0.0-rc.10", handler, handler);
+        ReleaseCheckResult release = await service.CheckAppSelfUpdateAsync("orbit-zs", "orbit", includePrereleases: true);
+
+        Assert.Null(release.Error);
+        Assert.True(release.UsedRateLimitFallback);
+        Assert.Equal("2.0.0-rc.11", release.LatestVersion);
+        Assert.True(SelfUpdater.IsOfficialInstaller(release));
+    }
+
     private static string NewWork()
     {
         string work = Path.Combine(Path.GetTempPath(), "orbit-update-" + Guid.NewGuid().ToString("N"));

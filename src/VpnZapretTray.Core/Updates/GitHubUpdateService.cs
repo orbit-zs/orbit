@@ -206,7 +206,17 @@ public sealed partial class GitHubUpdateService : IDisposable
                 if (!includePrereleases && (version.IsPreRelease || (release.TryGetProperty("prerelease", out var pre) && pre.GetBoolean()))) { continue; }
                 if (selected is null || version > best) { selected = release; best = version; }
             }
-            if (selected is null) { return new(key, "", false, false, page, null, null, null, null, "В выбранном канале нет опубликованных версий."); }
+            if (selected is null)
+            {
+                _logger?.Warn("Updates", $"GitHub API returned no matching releases for {owner}/{repo} (preview={includePrereleases}); trying releases.atom fallback.");
+                ReleaseCheckResult atomFallback = await FallbackAppUpdateViaAtomFeedAsync(key, owner, repo, page, includePrereleases, cancellationToken);
+                if (atomFallback.Error is null || !string.IsNullOrEmpty(atomFallback.LatestVersion))
+                {
+                    return atomFallback;
+                }
+
+                return new(key, "", false, false, page, null, null, null, null, "В выбранном канале нет опубликованных версий.");
+            }
             string expected = $"VpnZapretTray-Setup-{best.ToNormalizedString()}-win-x64.exe";
             ReleaseCheckResult parsed = ParseApiReleaseJson(key, selected.Value.GetRawText(), page, ".exe", response.Headers.ETag?.Tag);
             foreach (JsonElement asset in selected.Value.GetProperty("assets").EnumerateArray())

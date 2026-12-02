@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-rc.11
+
+- **Надёжный fallback обновлений ORBIT**: `GitHubUpdateService.CheckAppSelfUpdateAsync` теперь обращается к публичной ленте `releases.atom` также и в случае, если GitHub REST API `/releases` возвращает пустой список или не содержит подходящей записи (помимо ошибок `403`/`429`).
+
 ## 2.0.0-rc.10
 
 - **Иконка системного трея Windows 11**: `TrayIconRenderer` переведён на нативный 32-битный BGRA `CreateDIBSection` + явную маску `CreateBitmap` (`CreateIconIndirect`), устраняя невидимую иконку в меню скрытых значков трея.
