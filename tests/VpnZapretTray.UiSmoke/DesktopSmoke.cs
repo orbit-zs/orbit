@@ -38,14 +38,12 @@ internal static class DesktopSmoke
         ProcessStartInfo start = new(Path.GetFullPath(executable)) { UseShellExecute = false, CreateNoWindow = true };
         start.ArgumentList.Add("--profile"); start.ArgumentList.Add(profile); start.ArgumentList.Add("--autostart");
         using Process process = Process.Start(start) ?? throw new IOException("Could not start packaged UI.");
-        IntPtr canary = IntPtr.Zero;
+        using FocusCanary canaryWindow = new();
+        IntPtr canary = canaryWindow.Handle;
         try
         {
             await WaitAsync(() => Windows(process.Id).Any(IsSphere), "sphere appears at startup");
             NativeWindow sphere = Windows(process.Id).Single(IsSphere);
-            canary = CreateWindowExW(0, "STATIC", "ORBIT focus canary", 0x10CF0000, 40, 40, 320, 180,
-                IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-            Require(canary != IntPtr.Zero, "Cannot create foreground canary.");
             _ = SetForegroundWindow(canary);
             Move(100, 100); Mouse(0x0002, 0x0004);
             await WaitAsync(() => GetForegroundWindow() == canary, "focus canary becomes foreground");
@@ -111,10 +109,42 @@ internal static class DesktopSmoke
         }
         finally
         {
-            if (canary != IntPtr.Zero) { _ = DestroyWindow(canary); }
             if (!process.HasExited) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(); }
         }
     }
+
+    private sealed class FocusCanary : IDisposable
+    {
+        private readonly Thread _thread;
+        private readonly uint _threadId;
+        public IntPtr Handle { get; }
+        public FocusCanary()
+        {
+            TaskCompletionSource<(IntPtr Window, uint Thread)> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _thread = new Thread(() =>
+            {
+                IntPtr window = CreateWindowExW(0, "STATIC", "ORBIT focus canary", 0x10CF0000, 40, 40, 320, 180,
+                    IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                ready.SetResult((window, GetCurrentThreadId()));
+                try
+                {
+                    while (GetMessageW(out Message message, IntPtr.Zero, 0, 0) > 0)
+                    { _ = TranslateMessage(ref message); _ = DispatchMessageW(ref message); }
+                }
+                finally { if (window != IntPtr.Zero) { _ = DestroyWindow(window); } }
+            })
+            { IsBackground = true, Name = "OrbitFocusCanary" };
+            _thread.Start();
+            (Handle, _threadId) = ready.Task.WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+            Require(Handle != IntPtr.Zero, "Cannot create foreground canary.");
+        }
+        public void Dispose()
+        { _ = PostThreadMessageW(_threadId, 0x0012, IntPtr.Zero, IntPtr.Zero); _thread.Join(TimeSpan.FromSeconds(2)); }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Message
+    { public IntPtr Window; public uint Id; public IntPtr WParam; public IntPtr LParam; public uint Time; public int X; public int Y; public uint Private; }
 
     private static bool IsSphere(NativeWindow window) => window.Visible && window.Title == "ORBIT" && window.Bounds.Width < 450;
     private static bool IsPanel(NativeWindow window) => window.Visible && window.Title == "ORBIT" && window.Bounds.Width >= 450;
@@ -181,6 +211,11 @@ internal static class DesktopSmoke
     [StructLayout(LayoutKind.Sequential)]
     private struct KeyboardInput
     { public ushort Key; public ushort Scan; public uint Flags; public uint Time; public UIntPtr Extra; }
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] private static extern int GetMessageW(out Message message, IntPtr window, uint minimum, uint maximum);
+    [DllImport("user32.dll")][return: MarshalAs(UnmanagedType.Bool)] private static extern bool TranslateMessage(ref Message message);
+    [DllImport("user32.dll")] private static extern IntPtr DispatchMessageW(ref Message message);
+    [DllImport("user32.dll")][return: MarshalAs(UnmanagedType.Bool)] private static extern bool PostThreadMessageW(uint thread, uint message, IntPtr wparam, IntPtr lparam);
     private delegate bool EnumCallback(IntPtr window, IntPtr state);
     [DllImport("user32.dll")][return: MarshalAs(UnmanagedType.Bool)] private static extern bool EnumWindows(EnumCallback callback, IntPtr state);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
