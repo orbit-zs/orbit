@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- Single source of truth for versioning across UI, Service, Installer, and CI -->
-    <VersionPrefix>2.0.0-rc.11</VersionPrefix>
+    <VersionPrefix>2.0.0-rc.12</VersionPrefix>
     <AssemblyVersion>2.0.0.0</AssemblyVersion>
     <FileVersion>2.0.0.0</FileVersion>
     <Product>ORBIT</Product>

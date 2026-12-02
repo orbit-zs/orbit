@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Avalonia;
@@ -19,6 +20,8 @@ public sealed partial class OrbitalSphereWindow : Window
 {
     private readonly MainViewModel? _viewModel;
     private readonly DispatcherTimer _hoverExpandTimer;
+    private readonly HoverActivation _hoverActivation = new();
+    private readonly Stopwatch _hoverClock = Stopwatch.StartNew();
     private readonly ScaleTransform _rippleScale;
     private Bitmap? _bmpOff;
     private Bitmap? _bmpZapret;
@@ -49,15 +52,8 @@ public sealed partial class OrbitalSphereWindow : Window
             new DoubleTransition { Property = ScaleTransform.ScaleYProperty, Duration = TimeSpan.FromMilliseconds(420), Easing = new CubicEaseOut() }
         ];
 
-        _hoverExpandTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(420) };
-        _hoverExpandTimer.Tick += (_, _) =>
-        {
-            _hoverExpandTimer.Stop();
-            if (IsVisible && !_isDragging)
-            {
-                HoverExpandRequested?.Invoke();
-            }
-        };
+        _hoverExpandTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
+        _hoverExpandTimer.Tick += (_, _) => CheckHover();
 
         Opened += (_, _) =>
         {
@@ -67,22 +63,45 @@ public sealed partial class OrbitalSphereWindow : Window
             }
         };
 
-        PointerEntered += (_, _) =>
+        PropertyChanged += (_, e) =>
         {
-            if (!_isDragging)
+            if (e.Property == IsVisibleProperty)
             {
-                _hoverExpandTimer.Stop();
-                _hoverExpandTimer.Start();
+                _hoverActivation.Reset();
+                if (IsVisible) { _hoverExpandTimer.Start(); }
+                else { _hoverExpandTimer.Stop(); _isDragging = false; }
             }
         };
 
-        PointerExited += (_, _) => _hoverExpandTimer.Stop();
+        PointerCaptureLost += (_, _) => { _isDragging = false; _hoverActivation.Reset(); };
         PointerPressed += OnSpherePointerPressed;
         PointerMoved += OnSpherePointerMoved;
         PointerReleased += OnSpherePointerReleased;
 
         BuildContextMenu();
     }
+
+    private void CheckHover()
+    {
+        bool inside = IsPointerOver;
+        if (OperatingSystem.IsWindows())
+        {
+            inside = GetCursorPos(out NativePoint cursor)
+                && GetScreenBounds(extraMarginDip: 0).Contains(new PixelPoint(cursor.X, cursor.Y));
+        }
+        bool suppressed = _isDragging || ContextMenu?.IsOpen == true
+            || (_viewModel is not null && (_viewModel.IsBusy || _viewModel.IsAutoSelecting || _viewModel.IsUpdatingApp));
+        if (_hoverActivation.Update(IsVisible && inside, suppressed, _hoverClock.Elapsed))
+        { HoverExpandRequested?.Invoke(); }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint { public int X; public int Y; }
+
+    [SupportedOSPlatform("windows")]
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out NativePoint position);
 
     [SupportedOSPlatform("windows")]
     private void DisableWin11Border()
@@ -277,7 +296,7 @@ public sealed partial class OrbitalSphereWindow : Window
             return;
         }
 
-        _hoverExpandTimer.Stop();
+        _hoverActivation.Reset();
         _isDragging = true;
         _movedDuringPress = false;
         _windowStartPos = Position;

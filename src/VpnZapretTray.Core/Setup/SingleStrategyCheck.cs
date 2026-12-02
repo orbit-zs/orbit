@@ -14,7 +14,8 @@ public sealed record SingleStrategyCheckResult(string Strategy, ConnectivityChec
 }
 
 /// <summary>Optional test of one selected strategy; never searches strategies or saves setup state.</summary>
-public sealed class SingleStrategyCheck(IDpiBypassProvider zapret, IVpnProvider vpn, ModeSwitchStateMachine machine)
+public sealed class SingleStrategyCheck(IDpiBypassProvider zapret, IVpnProvider vpn, ModeSwitchStateMachine machine,
+    IHybridRoutingProvider? hybrid = null)
 {
     public async Task<SingleStrategyCheckResult> RunAsync(string strategy, ModeSwitchOptions options, CancellationToken ct = default)
     {
@@ -22,7 +23,10 @@ public sealed class SingleStrategyCheck(IDpiBypassProvider zapret, IVpnProvider 
         if (!validation.IsValid) { throw new InvalidOperationException(string.Join("; ", validation.Errors)); }
         ProviderHealth originalZapret = await zapret.GetHealthAsync(ct);
         ProviderHealth originalVpn = await vpn.GetHealthAsync(ct);
-        OperationMode originalMode = originalZapret.IsActive ? OperationMode.Zapret : originalVpn.IsActive ? OperationMode.Vpn : OperationMode.Off;
+        bool originalHybrid = hybrid?.IsActive ?? machine.Snapshot.CurrentMode == OperationMode.Hybrid;
+        OperationMode originalMode = originalZapret.IsActive
+            ? (originalHybrid ? OperationMode.Hybrid : OperationMode.Zapret)
+            : originalVpn.IsActive ? OperationMode.Vpn : OperationMode.Off;
         machine.SyncObservedMode(originalMode);
         SingleStrategyCheckResult? check = null;
         Exception? failure = null;

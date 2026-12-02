@@ -144,7 +144,7 @@ public sealed class FirstRunSetupActions(AppController controller) : ISetupActio
     }
 
     public Task<SingleStrategyCheckResult> TestStrategyAsync(string strategy, CancellationToken ct) =>
-        new SingleStrategyCheck(controller.ZapretProvider, controller.VpnProvider, controller.StateMachine).RunAsync(strategy,
+        new SingleStrategyCheck(controller.ZapretProvider, controller.VpnProvider, controller.StateMachine, controller.HybridProvider).RunAsync(strategy,
             new ModeSwitchOptions(controller.Settings.Strategy, true, controller.Settings.HideHappWindow,
                 controller.Settings.AutoResolveConflicts, true, controller.Settings.ConnectivityEndpoints, TimeSpan.FromSeconds(4)), ct);
 

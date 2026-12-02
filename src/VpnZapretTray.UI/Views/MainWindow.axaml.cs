@@ -138,8 +138,11 @@ public sealed partial class MainWindow : Window
 
     public void AllowRealClose() => _allowRealClose = true;
 
-    public void ShowWithMorphReveal(PixelPoint? anchorSpherePos = null)
+    public void ShowWithMorphReveal(PixelPoint? anchorSpherePos = null, bool activate = true)
     {
+        // Hover previews must be visible above the foreground app without taking keyboard focus.
+        ShowActivated = activate;
+        Topmost = !activate;
         // Prepare 3-step cascading morph start state
         GlassCapsule.Opacity = 0;
         _capsuleScale.ScaleX = 0.42;
@@ -166,7 +169,7 @@ public sealed partial class MainWindow : Window
             WindowState = WindowState.Normal;
         }
 
-        Activate();
+        if (activate) { Activate(); }
 
         // Step 1: Capsule springs open
         Dispatcher.UIThread.Post(() =>

@@ -59,6 +59,9 @@ jobs:
           name: test-results
           path: TestResults/
 
+      - name: Verify native tray icons and UI resources
+        run: dotnet run --project tests/VpnZapretTray.UiSmoke -c Release --no-build
+
       - name: Ensure Inno Setup is available
         shell: pwsh
         run: |

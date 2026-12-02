@@ -8,7 +8,7 @@
 
 **Переключение между Zapret, Гибридом (Zapret + Proxy) и VPN на Windows.**
 
-[![Build / Release](https://github.com/orbit-zs/orbit/actions/workflows/build.yml/badge.svg)](https://github.com/orbit-zs/orbit/actions/workflows/build.yml)
+[![Build / Release](https://github.com/orbit-zs/orbit/actions/workflows/build.yml/badge.svg?branch=main&event=push)](https://github.com/orbit-zs/orbit/actions/workflows/build.yml)
 [![Release 2.0 RC](https://img.shields.io/badge/Release-2.0.0--rc.11-orange)](https://github.com/orbit-zs/orbit/releases/tag/v2.0.0-rc.11)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
