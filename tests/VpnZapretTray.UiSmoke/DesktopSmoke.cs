@@ -44,8 +44,8 @@ internal static class DesktopSmoke
         {
             await WaitAsync(() => Windows(process.Id).Any(IsSphere), "sphere appears at startup");
             NativeWindow sphere = Windows(process.Id).Single(IsSphere);
-            _ = SetForegroundWindow(canary);
             Move(100, 100); Mouse(0x0002, 0x0004);
+            Focus(canary);
             await WaitAsync(() => GetForegroundWindow() == canary, "focus canary becomes foreground");
 
             for (int attempt = 0; attempt < 3; attempt++)
@@ -77,7 +77,7 @@ internal static class DesktopSmoke
             Console.WriteLine("PASS: second launch activates the existing instance, panel remains pinned, Escape returns to sphere.");
 
             // Only a window hotkey is registered; no network mode hotkeys exist in this isolated profile.
-            _ = SetForegroundWindow(canary);
+            Focus(canary);
             Keys((0x11, false), (0x12, false), (0x7B, false), (0x7B, true), (0x12, true), (0x11, true));
             await WaitAsync(() => Windows(process.Id).Any(IsPanel), "global window hotkey opens panel");
             await EscapeAsync(Windows(process.Id).Single(IsPanel).Handle);
@@ -113,6 +113,21 @@ internal static class DesktopSmoke
         }
     }
 
+    private static void Focus(IntPtr window)
+    {
+        uint current = GetCurrentThreadId();
+        uint target = GetWindowThreadProcessId(window, out _);
+        uint foreground = GetWindowThreadProcessId(GetForegroundWindow(), out _);
+        bool targetAttached = current != target && AttachThreadInput(current, target, true);
+        bool foregroundAttached = foreground != 0 && current != foreground && foreground != target && AttachThreadInput(current, foreground, true);
+        try { _ = BringWindowToTop(window); _ = SetForegroundWindow(window); }
+        finally
+        {
+            if (foregroundAttached) { _ = AttachThreadInput(current, foreground, false); }
+            if (targetAttached) { _ = AttachThreadInput(current, target, false); }
+        }
+    }
+
     private sealed class FocusCanary : IDisposable
     {
         private readonly Thread _thread;
@@ -123,8 +138,18 @@ internal static class DesktopSmoke
             TaskCompletionSource<(IntPtr Window, uint Thread)> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
             _thread = new Thread(() =>
             {
-                IntPtr window = CreateWindowExW(0, "STATIC", "ORBIT focus canary", 0x10CF0000, 40, 40, 320, 180,
-                    IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                string className = "ORBIT_FocusCanary_" + Environment.ProcessId;
+                IntPtr instance = GetModuleHandleW(null);
+                WindowClass windowClass = new()
+                {
+                    Size = (uint)Marshal.SizeOf<WindowClass>(),
+                    Procedure = Marshal.GetFunctionPointerForDelegate(CanaryProcedure),
+                    Instance = instance,
+                    Name = className
+                };
+                _ = RegisterClassExW(ref windowClass);
+                IntPtr window = CreateWindowExW(0, className, "ORBIT focus canary", 0x10CF0000, 40, 40, 320, 180,
+                    IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
                 ready.SetResult((window, GetCurrentThreadId()));
                 try
                 {
@@ -141,6 +166,21 @@ internal static class DesktopSmoke
         public void Dispose()
         { _ = PostThreadMessageW(_threadId, 0x0012, IntPtr.Zero, IntPtr.Zero); _thread.Join(TimeSpan.FromSeconds(2)); }
     }
+
+    private delegate IntPtr WindowProcedure(IntPtr window, uint message, IntPtr wparam, IntPtr lparam);
+    private static readonly WindowProcedure CanaryProcedure = DefWindowProcW;
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct WindowClass
+    {
+        public uint Size; public uint Style; public IntPtr Procedure; public int ClassExtra; public int WindowExtra;
+        public IntPtr Instance; public IntPtr Icon; public IntPtr Cursor; public IntPtr Background;
+        public string? Menu; public string Name; public IntPtr SmallIcon;
+    }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandleW(string? name);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern ushort RegisterClassExW(ref WindowClass windowClass);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr DefWindowProcW(IntPtr window, uint message, IntPtr wparam, IntPtr lparam);
+    [DllImport("user32.dll")][return: MarshalAs(UnmanagedType.Bool)] private static extern bool AttachThreadInput(uint first, uint second, [MarshalAs(UnmanagedType.Bool)] bool attach);
+    [DllImport("user32.dll")][return: MarshalAs(UnmanagedType.Bool)] private static extern bool BringWindowToTop(IntPtr window);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Message
@@ -162,7 +202,7 @@ internal static class DesktopSmoke
 
     private static async Task EscapeAsync(IntPtr window)
     {
-        _ = SetForegroundWindow(window); await Task.Delay(100);
+        Focus(window); await Task.Delay(100);
         _ = PostMessageW(window, 0x0100, new IntPtr(0x1B), IntPtr.Zero);
         _ = PostMessageW(window, 0x0101, new IntPtr(0x1B), IntPtr.Zero);
     }
