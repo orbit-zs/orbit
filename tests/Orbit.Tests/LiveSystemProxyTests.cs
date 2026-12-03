@@ -28,6 +28,10 @@ public sealed class LiveSystemProxyTests
     [Theory]
     [InlineData("*.example.test", "https://api.example.test/", true)]
     [InlineData("*.example.test", "https://api.example.test.evil.test/", false)]
+    [InlineData("api.example.test", "https://api.example.test/", true)]
+    [InlineData("api.example.test", "https://api.example.test.evil.test/", false)]
+    [InlineData("api.example.test:8443", "https://api.example.test:8443/", true)]
+    [InlineData("api.example.test:8443", "https://api.example.test:9443/", false)]
     [InlineData("<local>", "http://intranet/", true)]
     [InlineData("<local>", "https://github.com/", false)]
     public void PreservesBypassRules(string bypass, string url, bool bypassed)

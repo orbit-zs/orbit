@@ -52,7 +52,8 @@ internal sealed class LiveSystemProxy(Func<Uri, SystemProxyRoute> resolve) : IWe
         { throw new InvalidOperationException("Некорректный адрес системного прокси."); }
         string[] bypass = (route.Bypass ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         string[] patterns = bypass.Where(value => !value.Equals("<local>", StringComparison.OrdinalIgnoreCase))
-            .Select(value => "^" + Regex.Escape(value).Replace("\\*", ".*", StringComparison.Ordinal).Replace("\\?", ".", StringComparison.Ordinal) + "$").ToArray();
+            .Select(value => "^(?:[a-z][a-z0-9+.-]*://)?" + Regex.Escape(value)
+                .Replace("\\*", ".*", StringComparison.Ordinal).Replace("\\?", ".", StringComparison.Ordinal) + "(?::[0-9]+)?$").ToArray();
         WebProxy proxy = new(proxyUri, bypass.Contains("<local>", StringComparer.OrdinalIgnoreCase), patterns);
         return proxy.IsBypassed(destination) ? null : proxyUri;
     }
