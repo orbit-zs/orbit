@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param()
 $ErrorActionPreference = 'Stop'
 if ($env:CI -ne 'true') { throw 'This destructive service smoke test must run on an isolated CI Windows runner.' }
@@ -110,6 +110,20 @@ try {
     } | ConvertTo-Json | Set-Content -LiteralPath $orbitLegacyPlan
     $orbitLegacyWorker = Join-Path $orbitWork 'LegacyUpdateWorker.exe'
     Copy-Item -LiteralPath (Join-Path $orbitLegacyApp "$legacy.Service.exe") -Destination $orbitLegacyWorker
+    $orbitLegacyOriginalUI = (Get-FileHash -LiteralPath (Join-Path $orbitLegacyApp "$legacy.exe")).Hash
+    $orbitLegacyFailurePlan = Join-Path $orbitWork 'legacy-failure-plan.json'
+    @{
+        InstallerPath = $orbitBadInstaller; ExpectedSha256 = (Get-FileHash -LiteralPath $orbitBadInstaller).Hash
+        InstallDirectory = $orbitLegacyApp; DataDirectory = $orbitLegacyData
+        OriginalProcessId = $PID; Portable = $true
+    } | ConvertTo-Json | Set-Content -LiteralPath $orbitLegacyFailurePlan
+    $orbitProcess = Start-Process -FilePath $orbitLegacyWorker -ArgumentList @('--coordinate-update', ('"' + $orbitLegacyFailurePlan + '"')) -WindowStyle Hidden -PassThru
+    if (-not $orbitProcess.WaitForExit(120000) -or $orbitProcess.ExitCode -eq 0) { throw 'Real 2.0.0 rollback did not report the injected failure' }
+    foreach ($orbitName in $orbitFiles) {
+        if (Test-Path -LiteralPath (Join-Path $orbitLegacyApp $orbitName)) { throw "Legacy rollback left a newly introduced $orbitName" }
+    }
+    if ((Get-FileHash -LiteralPath (Join-Path $orbitLegacyApp "$legacy.exe")).Hash -ne $orbitLegacyOriginalUI) { throw 'Legacy rollback did not restore the previous UI' }
+    if ((Get-FileHash -LiteralPath $orbitLegacySettings).Hash -ne $orbitLegacyHash) { throw 'Legacy rollback changed settings' }
     $orbitProcess = Start-Process -FilePath $orbitLegacyWorker -ArgumentList @('--coordinate-update', ('"' + $orbitLegacyPlan + '"')) -WindowStyle Hidden -PassThru
     if (-not $orbitProcess.WaitForExit(120000) -or $orbitProcess.ExitCode -ne 0) { throw 'Real 2.0.0 update coordinator could not upgrade to ORBIT' }
     foreach ($orbitName in $orbitFiles) {

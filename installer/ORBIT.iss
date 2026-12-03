@@ -1,4 +1,4 @@
-; Orbit Production Installer (Inno Setup 6)
+﻿; Orbit Production Installer (Inno Setup 6)
 ; Installs User-Space UI + Background Privilege Helper Service (OrbitSvc)
 ; Cleanly upgrades existing installations and removes services on uninstall.
 
@@ -75,9 +75,9 @@ Type: files; Name: "{app}\schemas\settings.schema.json"; Check: not IsOrbitUpdat
 Type: dirifempty; Name: "{app}\schemas"; Check: not IsOrbitUpdate
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Check: ShouldCreateUninstaller
-Name: "{group}\Удалить {#MyAppShortName}"; Filename: "{uninstallexe}"; Check: ShouldCreateUninstaller
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; Check: ShouldCreateUninstaller
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Check: ShouldCreateUninstaller and CanInstallApplication
+Name: "{group}\Удалить {#MyAppShortName}"; Filename: "{uninstallexe}"; Check: ShouldCreateUninstaller and CanInstallApplication
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; Check: ShouldCreateUninstaller and CanInstallApplication
 
 [Registry]
 ; Clean User-space autostart (zero UAC prompts since OrbitSvc handles privileged operations)
@@ -98,6 +98,8 @@ var
   UpdateFailed: Boolean;
   PreviousManagedRoot: String;
   PreviousDisplayVersion: String;
+  HadCanonicalUI: Boolean;
+  HadCanonicalHelper: Boolean;
 
 function IsPortableUpdate: Boolean;
 begin
@@ -163,6 +165,8 @@ var
 begin
   Helper := ExpandConstant('{tmp}\ORBIT-SetupHelper.exe');
   PreviousManagedRoot := ManagedRoot;
+  HadCanonicalUI := FileExists(ExpandConstant('{app}\{#MyAppExeName}'));
+  HadCanonicalHelper := FileExists(ExpandConstant('{app}\{#MyServiceExeName}'));
   RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7F9C4C12-9B2E-4A6D-A4D1-2B9E8C0E7A20}_is1', 'DisplayVersion', PreviousDisplayVersion);
   if not Exec(Helper, '--backup-helper', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then begin
     UpdateFailed := True;
@@ -228,6 +232,8 @@ begin
     if not Exec(Helper, '--restore-app "' + ManagedRoot + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
       Log('Application rollback failed; see the update worker result and backup.');
     RestorePreviousHelper;
+    if not HadCanonicalUI then DeleteFile(ExpandConstant('{app}\{#MyAppExeName}'));
+    if not HadCanonicalHelper then DeleteFile(ExpandConstant('{app}\{#MyServiceExeName}'));
   end;
 end;
 
