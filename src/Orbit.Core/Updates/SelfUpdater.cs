@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Orbit.Core.Abstractions;
+using Orbit.Core.Networking;
 using Orbit.Core.Versioning;
 
 namespace Orbit.Core.Updates;
@@ -21,7 +22,7 @@ public sealed partial class SelfUpdater : IDisposable
     public SelfUpdater(HttpMessageHandler? handler = null, IAppLogger? logger = null)
     {
         _logger = logger;
-        _http = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+        _http = handler is null ? new HttpClient(SystemProxyHttp.CreateHandler()) : new HttpClient(handler, disposeHandler: false);
         _http.Timeout = TimeSpan.FromMinutes(3);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("ORBIT-Updater/2.0");
     }
