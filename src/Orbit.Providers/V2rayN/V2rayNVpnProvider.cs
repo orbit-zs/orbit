@@ -555,10 +555,10 @@ public sealed class V2rayNVpnProvider : IVpnProvider, IProxyCapableVpnProvider
             try
             {
                 JsonNode? root = JsonNode.Parse(File.ReadAllText(guiConfigPath, Encoding.UTF8));
-                JsonArray? inbounds = root?["Inbound"] as JsonArray;
+                JsonArray? inbounds = root?.AsObject().FirstOrDefault(p => p.Key.Equals("Inbound", StringComparison.OrdinalIgnoreCase)).Value as JsonArray;
                 if (inbounds is not null && inbounds.Count > 0)
                 {
-                    int? port = inbounds[0]?["LocalPort"]?.GetValue<int>();
+                    int? port = inbounds[0]?.AsObject().FirstOrDefault(p => p.Key.Equals("LocalPort", StringComparison.OrdinalIgnoreCase)).Value?.GetValue<int>();
                     if (port is > 0 and <= 65535)
                     {
                         return port.Value;

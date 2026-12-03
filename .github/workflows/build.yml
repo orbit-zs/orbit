@@ -52,6 +52,9 @@ jobs:
       - name: Run unit tests with coverage
         run: dotnet test ORBIT.sln -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults --logger "trx;LogFileName=test-results.trx"
 
+      - name: Verify VPN proxy cleanup on isolated Windows runner
+        run: dotnet run --project tests/Orbit.UiSmoke -c Release --no-build -- --proxy-cleanup
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
