@@ -60,6 +60,7 @@ public sealed class WindowsAutostartManager : IAutostartManager
         {
             RemoveRunKey();
             CreateElevatedScheduledTask(executablePath);
+            RemoveScheduledTask(LegacyCompatibility.ProductName);
             _logger.Info("Autostart", "Autostart enabled via elevated Task Scheduler (Portable mode).");
         }
         else

@@ -1,5 +1,6 @@
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Orbit.Core.Branding;
 using Orbit.Core.Domain;
 
 namespace Orbit.UI.Services;
@@ -60,6 +61,7 @@ public static class MascotAssetLoader
         if (!string.IsNullOrWhiteSpace(appData))
         {
             yield return Path.Combine(appData, "ORBIT", "themes", "custom");
+            yield return Path.Combine(appData, LegacyCompatibility.ProductName, "themes", "custom");
         }
     }
 }
