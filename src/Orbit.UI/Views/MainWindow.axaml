@@ -644,17 +644,19 @@
         </StackPanel>
 
         <!-- DRAWER 4: ГИБРИД И ПЕРФИЧИ -->
-        <StackPanel Spacing="10" IsVisible="{Binding IsDrawerHybrid}">
-          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <StackPanel x:Name="HybridDrawer" Spacing="10" IsVisible="{Binding IsDrawerHybrid}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
             <PathIcon Grid.Column="0" Data="{StaticResource IconLayers}" Width="15" Height="15" Foreground="{StaticResource HybridAccentBrush}" Margin="0,0,8,0" />
-            <TextBlock Grid.Column="1" Text="Гибрид и перфичи (Zapret + Proxy)" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Border Grid.Column="2" CornerRadius="999" Padding="8,2" Background="#22FFB020" Margin="0,0,8,0" VerticalAlignment="Center">
-              <TextBlock Text="{Binding HybridStatusSummary}" FontSize="10.5" Foreground="{StaticResource HybridAccentBrush}" />
-            </Border>
-            <Button Grid.Column="3" Classes="orbit-chrome" Command="{Binding CloseDrawerCommand}">
+            <TextBlock Grid.Column="1" Text="Гибрид и перфичи (Zapret + Proxy)" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Button Grid.Column="2" Classes="orbit-chrome" Command="{Binding CloseDrawerCommand}">
               <PathIcon Data="{StaticResource IconClose}" Width="10" Height="10" Foreground="{StaticResource TextSecondaryBrush}" />
             </Button>
           </Grid>
+
+          <Border CornerRadius="8" Padding="10,7" Background="{StaticResource GlassInputBrush}">
+            <TextBlock x:Name="HybridStatusText" Text="{Binding HybridStatusSummary}" FontSize="11.5"
+                       LineHeight="17" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" />
+          </Border>
 
           <Border CornerRadius="12" Background="{StaticResource GlassInputBrush}" Padding="10">
             <StackPanel Spacing="6">

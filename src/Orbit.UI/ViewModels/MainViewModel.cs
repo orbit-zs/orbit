@@ -1947,9 +1947,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         int domainCount = HybridDomainCatalog.BuildEffectiveProxyDomains(_controller.Settings.Hybrid).Count;
         ProxyEndpointInfo? ep = _controller.HybridProvider.ResolvePreviewEndpoint();
-        string endpointLabel = ep is not null ? $"{ep.SourceName} {ep.Host}:{ep.SocksPort}" : "прокси не настроен";
-        string activeTag = _controller.HybridProvider.IsActive ? "Активен" : "Готов";
-        HybridStatusSummary = $"{activeTag} · {endpointLabel} · {domainCount} дом.";
+        if (ep is null)
+        {
+            HybridStatusSummary = $"Прокси не настроен · доменов: {domainCount}";
+            return;
+        }
+        string state = _controller.HybridProvider.IsActive ? "Гибрид включён" : "Прокси выбран";
+        HybridStatusSummary = $"{state} · {ep.SourceName} · {ep.Host}:{ep.SocksPort} · доменов: {domainCount}";
     }
 
     private void OpenTelegramWithProxy()
