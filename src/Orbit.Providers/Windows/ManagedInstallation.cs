@@ -115,7 +115,7 @@ public static class ManagedInstallation
     {
         if (!WindowsPrivilegeHelper.IsCurrentProcessElevated())
         {
-            throw new UnauthorizedAccessException("Р”Р»СЏ СѓСЃС‚Р°РЅРѕРІРєРё С‚СЂРµР±СѓРµС‚СЃСЏ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ UAC.");
+            throw new UnauthorizedAccessException("Для установки требуется подтверждение UAC.");
         }
         TrustedZapretDirectory.EnsureProtectedParent(Root);
         if (!Directory.Exists(Root))
@@ -272,7 +272,7 @@ public static class ManagedInstallation
         ApplicationBackup? saved = JsonSerializer.Deserialize<ApplicationBackup>(File.ReadAllText(pointer));
         if (saved is null) { return; }
         if (Path.GetFileName(saved.Backup) != saved.Backup || !saved.Backup.StartsWith("app-backup-", StringComparison.Ordinal))
-        { throw new IOException("РќРµРєРѕСЂСЂРµРєС‚РЅР°СЏ СЂРµР·РµСЂРІРЅР°СЏ РєРѕРїРёСЏ РїСЂРёР»РѕР¶РµРЅРёСЏ."); }
+        { throw new IOException("Некорректная резервная копия приложения."); }
         string backup = Path.Combine(restoreRoot, saved.Backup);
         TrustedZapretDirectory.EnsureTrusted(backup);
         foreach (string name in AppUpdateCoordinator.ApplicationFiles)
@@ -339,7 +339,7 @@ public static class ManagedInstallation
         DirectoryInfo directory = new(path);
         if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
         {
-            throw new IOException("РЎСЃС‹Р»РєРё РІ СѓРїСЂР°РІР»СЏРµРјРѕР№ СѓСЃС‚Р°РЅРѕРІРєРµ РЅРµРґРѕРїСѓСЃС‚РёРјС‹.");
+            throw new IOException("Ссылки в управляемой установке недопустимы.");
         }
         DirectorySecurity security = new();
         security.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
@@ -350,7 +350,7 @@ public static class ManagedInstallation
         {
             if ((item.Attributes & FileAttributes.ReparsePoint) != 0)
             {
-                throw new IOException("РЎСЃС‹Р»РєРё РІ СѓРїСЂР°РІР»СЏРµРјРѕР№ СѓСЃС‚Р°РЅРѕРІРєРµ РЅРµРґРѕРїСѓСЃС‚РёРјС‹.");
+                throw new IOException("Ссылки в управляемой установке недопустимы.");
             }
             if (item is DirectoryInfo child)
             {
@@ -380,7 +380,7 @@ public static class ManagedInstallation
         FileInfo file = new(path);
         if ((file.Attributes & FileAttributes.ReparsePoint) != 0)
         {
-            throw new IOException("РЎСЃС‹Р»РєРё РІ СѓРїСЂР°РІР»СЏРµРјРѕР№ СѓСЃС‚Р°РЅРѕРІРєРµ РЅРµРґРѕРїСѓСЃС‚РёРјС‹.");
+            throw new IOException("Ссылки в управляемой установке недопустимы.");
         }
         FileSecurity security = new();
         security.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
