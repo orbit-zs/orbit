@@ -1,9 +1,13 @@
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Win32;
 using Orbit.Core.Abstractions;
 using Orbit.Core.Configuration;
 using Orbit.Core.Domain;
+using Orbit.Core.Networking;
 using Orbit.Core.StateMachine;
 using Orbit.Ipc;
 using Orbit.Providers.Happ;
@@ -45,16 +49,22 @@ internal static class ProxyCleanupSmoke
         Process? dummy = null;
         try
         {
+            using HttpClientHandler transport = SystemProxyHttp.CreateHandler();
+            System.Net.IWebProxy liveProxy = transport.Proxy
+                ?? throw new InvalidOperationException("The isolated proxy test requires Windows proxy settings, without environment proxy overrides.");
+            Uri updateUrl = new("https://github.com/orbit-zs/orbit/releases");
             File.WriteAllText(Path.Combine(work, "guiConfigs", "guiNConfig.json"), "{\"inbound\":[{\"localPort\":10808}]}");
             ProcessStartInfo start = new(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true };
             start.ArgumentList.Add("/d"); start.ArgumentList.Add("/q"); start.ArgumentList.Add("/k");
             dummy = Process.Start(start) ?? throw new IOException("Could not start dummy client.");
             Require(!dummy.HasExited && client.IsAppRunning(), "Dummy client must be running before the transition.");
             SetProxy(key, "127.0.0.1:10808");
+            Require(liveProxy.GetProxy(updateUrl)?.Port == 10808, "Updater must see the active proxy before switching.");
             Dpi dpi = new(() =>
             {
                 Require(!client.IsAppRunning(), "Client is still running when Zapret starts.");
                 VerifySettings(key, "127.0.0.1:10808", enabled: false);
+                Require(liveProxy.GetProxy(updateUrl) is null, "The same updater transport retained the stopped proxy.");
             });
             using (ModeSwitchStateMachine machine = new(dpi, vpn, new Conflicts(), new Probe(), logger))
             {
@@ -68,8 +78,10 @@ internal static class ProxyCleanupSmoke
 
             File.WriteAllText(Path.Combine(work, "guiConfigs", "guiNConfig.json"), "{\"inbound\":[{\"localPort\":20808}]}");
             SetProxy(key, "http=127.0.0.1:20808;https=localhost:20808");
+            Require(liveProxy.GetProxy(updateUrl)?.Port == 20808, "Updater did not see the new active proxy port.");
             await vpn.DisconnectAsync();
             VerifySettings(key, "http=127.0.0.1:20808;https=localhost:20808", enabled: false);
+            Require(liveProxy.GetProxy(updateUrl) is null, "Updater did not switch back to direct access.");
             SetProxy(key, "127.0.0.1:20808");
             await vpn.StopProxyOnlyAsync();
             VerifySettings(key, "127.0.0.1:20808", enabled: false);
@@ -82,6 +94,8 @@ internal static class ProxyCleanupSmoke
                 VerifySettings(key, server, enabled: true);
             }
             Console.WriteLine("PASS: unrelated addresses, old ports, mixed proxy lists, PAC and bypass settings are preserved.");
+            Console.WriteLine("PASS: one updater transport tracks Windows proxy enabled/disabled/custom port changes without restart.");
+            await VerifyPacRefreshAsync(key, liveProxy, updateUrl);
         }
         finally
         {
@@ -96,6 +110,44 @@ internal static class ProxyCleanupSmoke
                 else { key.SetValue(name, value, kind); }
             }
             Notify();
+        }
+    }
+
+    private static async Task VerifyPacRefreshAsync(RegistryKey key, IWebProxy proxy, Uri destination)
+    {
+        using CancellationTokenSource stop = new(TimeSpan.FromSeconds(30));
+        using TcpListener server = new(IPAddress.Loopback, 0);
+        server.Start();
+        int port = ((IPEndPoint)server.LocalEndpoint).Port;
+        Task serve = Task.Run(async () =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                using TcpClient peer = await server.AcceptTcpClientAsync(stop.Token);
+                await using NetworkStream stream = peer.GetStream();
+                using StreamReader reader = new(stream, Encoding.ASCII, leaveOpen: true);
+                string request = await reader.ReadLineAsync(stop.Token) ?? "";
+                while (!string.IsNullOrEmpty(await reader.ReadLineAsync(stop.Token))) { }
+                string result = request.Contains("/direct.pac", StringComparison.Ordinal) ? "DIRECT" : "PROXY 127.0.0.1:31080";
+                string script = "function FindProxyForURL(url, host) { return '" + result + "'; }";
+                string response = $"HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nContent-Length: {Encoding.ASCII.GetByteCount(script)}\r\nConnection: close\r\n\r\n{script}";
+                await stream.WriteAsync(Encoding.ASCII.GetBytes(response), stop.Token);
+            }
+        }, stop.Token);
+        try
+        {
+            key.SetValue("AutoConfigURL", $"http://127.0.0.1:{port}/proxy.pac");
+            Notify();
+            Require(proxy.GetProxy(destination)?.Port == 31080, "Current PAC proxy must take precedence over manual settings.");
+            key.SetValue("AutoConfigURL", $"http://127.0.0.1:{port}/direct.pac");
+            Notify();
+            Require(proxy.GetProxy(destination) is null, "The same updater must respect a PAC change to DIRECT.");
+            Console.WriteLine("PASS: real WinHTTP PAC resolution follows script changes and DIRECT without restarting the updater.");
+        }
+        finally
+        {
+            await stop.CancelAsync();
+            try { await serve; } catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
         }
     }
 

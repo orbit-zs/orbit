@@ -6,6 +6,7 @@ using System.Xml;
 using System.Xml.Linq;
 using Orbit.Core.Abstractions;
 using Orbit.Core.Configuration;
+using Orbit.Core.Networking;
 using Orbit.Core.Versioning;
 
 namespace Orbit.Core.Updates;
@@ -64,15 +65,9 @@ public sealed partial class GitHubUpdateService : IDisposable
         }
         else
         {
-            HttpClientHandler stdHandler = new()
-            {
-                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
-            };
-            HttpClientHandler redirectOffHandler = new()
-            {
-                AllowAutoRedirect = false,
-                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
-            };
+            HttpClientHandler stdHandler = SystemProxyHttp.CreateHandler(decompression: DecompressionMethods.GZip | DecompressionMethods.Deflate);
+            HttpClientHandler redirectOffHandler = SystemProxyHttp.CreateHandler(allowAutoRedirect: false,
+                decompression: DecompressionMethods.GZip | DecompressionMethods.Deflate);
             _apiClient = new HttpClient(stdHandler, disposeHandler: true);
             _noRedirectClient = new HttpClient(redirectOffHandler, disposeHandler: true);
             _ownsClients = true;

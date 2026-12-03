@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using Orbit.Core.Abstractions;
 using Orbit.Core.Domain;
+using Orbit.Core.Networking;
 
 namespace Orbit.Core.Diagnostics;
 
@@ -25,11 +26,7 @@ public sealed class HttpConnectivityProbe : IConnectivityProbe, IDisposable
         }
         else
         {
-            HttpClientHandler h = new()
-            {
-                AllowAutoRedirect = false,
-                AutomaticDecompression = DecompressionMethods.None
-            };
+            HttpClientHandler h = SystemProxyHttp.CreateHandler(allowAutoRedirect: false);
             _http = new HttpClient(h, disposeHandler: true);
             _ownsClient = true;
         }
