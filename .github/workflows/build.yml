@@ -59,6 +59,16 @@ jobs:
           name: test-results
           path: TestResults/
 
+      - name: Verify mascot clipping in memory
+        run: dotnet run --project tests/Orbit.UiSmoke -c Release --no-build -- --visual artifacts/visual-smoke
+
+      - name: Upload visual test frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-smoke-frames
+          path: artifacts/visual-smoke/
+
       - name: Verify native tray icons and UI resources
         run: dotnet run --project tests/Orbit.UiSmoke -c Release --no-build
 
@@ -85,7 +95,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: desktop-smoke-logs
-          path: artifacts/desktop-smoke/profile/logs/
+          path: artifacts/desktop-smoke/
 
       - name: Upload installer smoke logs
         if: always()

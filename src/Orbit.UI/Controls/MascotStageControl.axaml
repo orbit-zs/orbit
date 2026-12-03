@@ -182,13 +182,13 @@
       <Border Classes="p1" Canvas.Left="124" Canvas.Top="180" Width="3" Height="3" CornerRadius="1" Background="#38E1FF" />
     </Canvas>
 
-    <!-- Pop-out Mascot Sprites (idle levitation + mode cross-fade, 8px headroom above headphones) -->
+    <!-- Keep 8px below the fixed capsule crop so levitation never exposes the sprite bottom. -->
     <Grid x:Name="FloatHost"
           HorizontalAlignment="Right"
           VerticalAlignment="Bottom"
-          Margin="0,0,14,0"
+          Margin="0,0,14,-8"
           Width="232"
-          Height="310"
+          Height="318"
           ClipToBounds="False"
           IsHitTestVisible="False">
       <Image x:Name="ImgOff"

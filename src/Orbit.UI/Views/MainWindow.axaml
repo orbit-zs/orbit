@@ -5,7 +5,7 @@
         x:Class="Orbit.UI.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="ORBIT"
-        Width="716"
+        Width="736"
         SizeToContent="Height"
         CanResize="False"
         ShowInTaskbar="False"
@@ -18,7 +18,7 @@
         ClipToBounds="False"
         Icon="avares://ORBIT/Assets/app.ico">
 
-  <StackPanel Spacing="12" Margin="14,10,14,18" ClipToBounds="False">
+  <StackPanel Spacing="12" Margin="24,10,24,28" ClipToBounds="False">
 
     <!-- 1. HERO GLASS CAPSULE + POP-OUT MASCOT (top 96px reserved for pop-out hair & headphones) -->
     <Grid x:Name="CapsuleStage" Height="320" ClipToBounds="False">
@@ -31,7 +31,7 @@
               BorderBrush="{StaticResource GlassRimBorderBrush}"
               BorderThickness="1"
               ClipToBounds="True"
-              BoxShadow="0 18 46 0 #AA000000"
+              BoxShadow="0 8 16 0 #50000000"
               PointerPressed="OnCapsulePointerPressed">
         <Border.RenderTransform>
           <TransformGroup>
@@ -183,14 +183,15 @@
       </Border>
 
       <!-- Pop-out Mascot Layer (extends 96px above top edge, clipped cleanly to bottom-right 30px curve!) -->
-      <Grid x:Name="MascotHost"
-            Margin="0,0,0,0"
+      <Grid x:Name="MascotViewport"
             Clip="M 0,0 H 688 V 290 A 30,30 0 0 1 658,320 H 30 A 30,30 0 0 1 0,290 Z"
             IsHitTestVisible="False">
-        <Grid.RenderTransform>
-          <TranslateTransform Y="0" />
-        </Grid.RenderTransform>
-        <controls:MascotStageControl Mode="{Binding CurrentMode}" />
+        <Grid x:Name="MascotHost">
+          <Grid.RenderTransform>
+            <TranslateTransform Y="0" />
+          </Grid.RenderTransform>
+          <controls:MascotStageControl Mode="{Binding CurrentMode}" />
+        </Grid>
       </Grid>
     </Grid>
 
@@ -243,7 +244,7 @@
             BorderBrush="{StaticResource GlassRimBorderBrush}"
             BorderThickness="1"
             Padding="18,14"
-            BoxShadow="0 16 42 0 #AA000000"
+            BoxShadow="0 6 16 0 #50000000"
             IsVisible="{Binding IsAnyDrawerOpen}">
       <Border.RenderTransform>
         <TranslateTransform Y="0" />
