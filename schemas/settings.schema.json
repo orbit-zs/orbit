@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://vpnzaprettray.local/schemas/settings.schema.json",
-  "title": "VpnZapretTray Settings",
+  "$id": "https://orbit.local/schemas/settings.schema.json",
+  "title": "Orbit Settings",
   "type": "object",
   "required": ["schemaVersion"],
   "properties": {

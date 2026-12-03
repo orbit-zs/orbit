@@ -10,21 +10,21 @@
 ## Структура решения
 
 ```text
-VpnZapretTray.sln
+ORBIT.sln
 ├── Directory.Build.props          # Единая версия (VersionPrefix), Nullable, Analyzers, TreatWarningsAsErrors
 ├── Directory.Packages.props       # Central Package Management
 ├── .editorconfig                  # Правила стиля и Roslyn-анализаторов
 ├── schemas/settings.schema.json   # JSON Schema для settings.json
 ├── src/
-│   ├── VpnZapretTray.Core/        # Бизнес-логика (net8.0, без привязки к ОС и UI)
-│   ├── VpnZapretTray.Ipc/         # Протокол, фрейминг, ACL Named Pipe сервер/клиент
-│   ├── VpnZapretTray.Providers/   # Windows SCM, zero-trust executor, Happ, WinDivert/TUN детектор
-│   ├── VpnZapretTray.Service/     # Служба VpnZapretTraySvc (net8.0-windows)
-│   └── VpnZapretTray.UI/          # Интерфейс на Avalonia 11 (net8.0-windows)
+│   ├── Orbit.Core/        # Бизнес-логика (net8.0, без привязки к ОС и UI)
+│   ├── Orbit.Ipc/         # Протокол, фрейминг, ACL Named Pipe сервер/клиент
+│   ├── Orbit.Providers/   # Windows SCM, zero-trust executor, Happ, WinDivert/TUN детектор
+│   ├── Orbit.Service/     # Служба OrbitSvc (net8.0-windows)
+│   └── Orbit.UI/          # Интерфейс на Avalonia 11 (net8.0-windows)
 ├── tests/
-│   └── VpnZapretTray.Tests/       # Unit- и IPC-тесты на xUnit
+│   └── Orbit.Tests/       # Unit- и IPC-тесты на xUnit
 ├── installer/
-│   └── VpnZapretTray.iss          # Скрипт инсталлятора Inno Setup
+│   └── ORBIT.iss          # Скрипт инсталлятора Inno Setup
 ├── build.ps1                      # Локальная сборка, проверка форматирования и тесты
 └── release.ps1                    # Сборка Portable ZIP, Inno Setup .exe и SHA256SUMS.txt
 ```
@@ -33,13 +33,13 @@ VpnZapretTray.sln
 
 ```bash
 # Сборка всех 6 проектов в Release (со строгими анализаторами и TreatWarningsAsErrors)
-dotnet build VpnZapretTray.sln -c Release
+dotnet build ORBIT.sln -c Release
 
 # Запуск всех unit- и IPC-тестов
-dotnet test VpnZapretTray.sln -c Release --no-build --verbosity normal
+dotnet test ORBIT.sln -c Release --no-build --verbosity normal
 
 # Проверка форматирования (та же проверка, что и в CI)
-dotnet format VpnZapretTray.sln --verify-no-changes --no-restore
+dotnet format ORBIT.sln --verify-no-changes --no-restore
 ```
 
 На Windows также доступны скрипты PowerShell:
@@ -52,24 +52,24 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 powershell -ExecutionPolicy Bypass -File .\release.ps1
 ```
 
-Portable ZIP содержит только `VpnZapretTray.exe` и `VpnZapretTray.Service.exe`: документация и JSON Schema остаются в репозитории, лицензия встроена в оба EXE. Для отдельной выходной папки используйте `-ArtifactsDirectory <путь внутри репозитория>`. Приложение из целевой папки публикации должно быть закрыто: ошибка замены EXE прерывает упаковку.
+Portable ZIP содержит только `ORBIT.exe` и `ORBIT.Service.exe`: документация и JSON Schema остаются в репозитории, лицензия встроена в оба EXE. Для отдельной выходной папки используйте `-ArtifactsDirectory <путь внутри репозитория>`. Приложение из целевой папки публикации должно быть закрыто: ошибка замены EXE прерывает упаковку.
 
 Готовые артефакты сохраняются в папку `artifacts/`:
-- `VpnZapretTray-<версия>-win-x64-portable.zip`
-- `VpnZapretTray-Setup-<версия>-win-x64.exe`
+- `Orbit-<версия>-win-x64-portable.zip`
+- `ORBIT-Setup-<версия>-win-x64.exe`
 - `SHA256SUMS.txt`
 
 ## Локальный запуск и отладка фоновой службы (Windows)
 
 ```powershell
 # Установка и запуск фоновой службы (из консоли администратора)
-.\artifacts\publish\win-x64\VpnZapretTray.Service.exe --install
+.\artifacts\publish\win-x64\ORBIT.Service.exe --install
 
 # Интерактивный консольный режим для отладки IPC без SCM
-.\artifacts\publish\win-x64\VpnZapretTray.Service.exe --console
+.\artifacts\publish\win-x64\ORBIT.Service.exe --console
 
 # Удаление службы
-.\artifacts\publish\win-x64\VpnZapretTray.Service.exe --uninstall
+.\artifacts\publish\win-x64\ORBIT.Service.exe --uninstall
 ```
 
 ## Единое версионирование
@@ -80,7 +80,7 @@ Portable ZIP содержит только `VpnZapretTray.exe` и `VpnZapretTray
 <VersionPrefix>2.0.0</VersionPrefix>
 ```
 
-Из `Directory.Build.props` версия автоматически подставляется во все `.csproj`, метаданные сборок (UI читает версию через `AppVersionInfo`), `release.ps1`, инсталлятор `VpnZapretTray.iss` и workflow GitHub Actions. Дополнительно при релизе обновляется только `CHANGELOG.md`.
+Из `Directory.Build.props` версия автоматически подставляется во все `.csproj`, метаданные сборок (UI читает версию через `AppVersionInfo`), `release.ps1`, инсталлятор `ORBIT.iss` и workflow GitHub Actions. Дополнительно при релизе обновляется только `CHANGELOG.md`.
 
 ## CI/CD и выпуск релиза
 
@@ -88,7 +88,7 @@ Workflow `.github/workflows/build.yml` запускается на `windows-late
 1. Проверяет форматирование (`dotnet format --verify-no-changes`).
 2. Собирает решение в `Release` с детерминированной сборкой и `TreatWarningsAsErrors=true`.
 3. Прогоняет xUnit-тесты со сбором покрытия (Cobertura).
-4. Публикует self-contained single-file `VpnZapretTray.exe` и `VpnZapretTray.Service.exe`.
+4. Публикует self-contained single-file `ORBIT.exe` и `ORBIT.Service.exe`.
 5. Собирает Portable ZIP, инсталлятор Inno Setup `.exe` и генерирует `SHA256SUMS.txt`.
 6. При пуше тега `v*` проверяет совпадение тега с `Directory.Build.props` и публикует GitHub Release со всеми артефактами.
 
@@ -101,7 +101,7 @@ git push origin v2.0.0
 
 Мастер проверяет наличие файлов и подготовленность выбранных компонентов, затем сохраняет настройки. Переключения режимов, сетевой проверки VPN и перебора стратегий при настройке нет. После завершения пользователь может отдельно проверить одну выбранную стратегию Zapret; её проверка восстанавливает исходный режим и не изменяет выбранную стратегию или признак завершённой настройки. Настройка VPN-подписки выполняется в самом клиенте. Закрытие или отмена незавершённой подготовки не устанавливает признак готовности; повторный запуск доступен в настройках.
 
-Привилегированная установка (`VpnZapretTray.Service.exe --prepare-zapret`) загружает проверенный официальный архив, создаёт пустые пользовательские списки и размещает runtime и копию службы в `%ProgramFiles%\VpnZapretTray.Managed`. Она не импортирует исполняемые файлы из пользовательской папки. При ограничении API используется закреплённый SHA-256 выпуска 1.10.4; ошибки целостности не обходятся. Системная установка после UAC завершается перед обработкой отмены мастера.
+Привилегированная установка (`ORBIT.Service.exe --prepare-zapret`) загружает проверенный официальный архив, создаёт пустые пользовательские списки и размещает runtime и копию службы в `%ProgramFiles%\Orbit.Managed`. Она не импортирует исполняемые файлы из пользовательской папки. При ограничении API используется закреплённый SHA-256 выпуска 1.10.4; ошибки целостности не обходятся. Системная установка после UAC завершается перед обработкой отмены мастера.
 
 Перед стабильным выпуском требуется ручная проверка установки и отмены UAC на чистых Windows 10/11, включая Zapret-only, VPN-only, оба режима и восстановление после ошибки сети. Автоматические тесты не заменяют эту проверку с реальными драйверами и SCM.
 

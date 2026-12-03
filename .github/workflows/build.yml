@@ -41,16 +41,16 @@ jobs:
           Write-Host "Resolved version: $ver"
 
       - name: Restore dependencies
-        run: dotnet restore VpnZapretTray.sln
+        run: dotnet restore ORBIT.sln
 
       - name: Verify code formatting (dotnet format)
-        run: dotnet format VpnZapretTray.sln --verify-no-changes --no-restore
+        run: dotnet format ORBIT.sln --verify-no-changes --no-restore
 
       - name: Build deterministic Release binaries
-        run: dotnet build VpnZapretTray.sln -c Release --no-restore -p:ContinuousIntegrationBuild=true
+        run: dotnet build ORBIT.sln -c Release --no-restore -p:ContinuousIntegrationBuild=true
 
       - name: Run unit tests with coverage
-        run: dotnet test VpnZapretTray.sln -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults --logger "trx;LogFileName=test-results.trx"
+        run: dotnet test ORBIT.sln -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults --logger "trx;LogFileName=test-results.trx"
 
       - name: Upload test results
         if: always()
@@ -60,7 +60,7 @@ jobs:
           path: TestResults/
 
       - name: Verify native tray icons and UI resources
-        run: dotnet run --project tests/VpnZapretTray.UiSmoke -c Release --no-build
+        run: dotnet run --project tests/Orbit.UiSmoke -c Release --no-build
 
       - name: Ensure Inno Setup is available
         shell: pwsh
@@ -78,7 +78,7 @@ jobs:
         run: .\tests\Test-InstallerUpdate.ps1
 
       - name: Verify packaged UI on isolated Windows desktop
-        run: dotnet run --project tests/VpnZapretTray.UiSmoke -c Release --no-build -- --desktop artifacts/portable-staging/VpnZapretTray.exe artifacts/desktop-smoke
+        run: dotnet run --project tests/Orbit.UiSmoke -c Release --no-build -- --desktop artifacts/portable-staging/ORBIT.exe artifacts/desktop-smoke
 
       - name: Upload desktop test logs
         if: always()
@@ -116,7 +116,7 @@ jobs:
             ""
             "### Cryptographic Verification (GitHub Attestation)"
             '```powershell'
-            "gh attestation verify VpnZapretTray-Setup-$ver-win-x64.exe --owner orbit-zs"
+            "gh attestation verify ORBIT-Setup-$ver-win-x64.exe --owner orbit-zs"
             '```'
           )
           $summary = $lines -join "`n"
@@ -128,17 +128,19 @@ jobs:
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
-            artifacts/VpnZapretTray-*-portable.zip
-            artifacts/VpnZapretTray-Setup-*.exe
+            artifacts/ORBIT-*-portable.zip
+            artifacts/ORBIT-Setup-*.exe
+            artifacts/*Tray-Setup-*.exe
             artifacts/SHA256SUMS.txt
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: VpnZapretTray-${{ steps.version.outputs.value }}-win-x64
+          name: ORBIT-${{ steps.version.outputs.value }}-win-x64
           path: |
-            artifacts/VpnZapretTray-*-portable.zip
-            artifacts/VpnZapretTray-Setup-*.exe
+            artifacts/ORBIT-*-portable.zip
+            artifacts/ORBIT-Setup-*.exe
+            artifacts/*Tray-Setup-*.exe
             artifacts/SHA256SUMS.txt
 
       - name: Verify tag matches Directory.Build.props version
@@ -160,8 +162,9 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           make_latest: ${{ !contains(github.ref_name, '-') }}
           files: |
-            artifacts/VpnZapretTray-*-portable.zip
-            artifacts/VpnZapretTray-Setup-*.exe
+            artifacts/ORBIT-*-portable.zip
+            artifacts/ORBIT-Setup-*.exe
+            artifacts/*Tray-Setup-*.exe
             artifacts/SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -177,8 +180,8 @@ jobs:
             exit 0
           }
           git checkout -B main origin/main
-          Copy-Item -LiteralPath artifacts/portable-staging/VpnZapretTray.exe -Destination VpnZapretTray.exe -Force
-          Copy-Item -LiteralPath artifacts/portable-staging/VpnZapretTray.Service.exe -Destination VpnZapretTray.Service.exe -Force
-          git add -- VpnZapretTray.exe VpnZapretTray.Service.exe
+          Copy-Item -LiteralPath artifacts/portable-staging/ORBIT.exe -Destination ORBIT.exe -Force
+          Copy-Item -LiteralPath artifacts/portable-staging/ORBIT.Service.exe -Destination ORBIT.Service.exe -Force
+          git add -- ORBIT.exe ORBIT.Service.exe
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "build: refresh bundled executables for ${{ github.ref_name }}"
           if ($LASTEXITCODE -eq 0) { git push origin main }

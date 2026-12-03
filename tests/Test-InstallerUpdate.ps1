@@ -8,7 +8,7 @@ $orbitApp = Join-Path $orbitWork 'portable'
 $orbitPublished = Join-Path $orbitRepo 'artifacts/portable-staging'
 [xml]$orbitProps = Get-Content (Join-Path $orbitRepo 'Directory.Build.props')
 $orbitVersion = $orbitProps.Project.PropertyGroup.VersionPrefix | Select-Object -First 1
-$orbitInstaller = Join-Path $orbitRepo "artifacts/VpnZapretTray-Setup-$orbitVersion-win-x64.exe"
+$orbitInstaller = Join-Path $orbitRepo "artifacts/ORBIT-Setup-$orbitVersion-win-x64.exe"
 New-Item -ItemType Directory -Path $orbitApp -Force | Out-Null
 $orbitCanary = Join-Path $orbitApp 'README.md'
 $orbitCustom = Join-Path $orbitApp 'custom-strategy.bat'
@@ -16,7 +16,7 @@ Set-Content -LiteralPath $orbitCanary -Value 'keep repository files'
 Set-Content -LiteralPath $orbitCustom -Value 'keep custom strategy'
 $orbitCanaryHash = (Get-FileHash -LiteralPath $orbitCanary).Hash
 $orbitCustomHash = (Get-FileHash -LiteralPath $orbitCustom).Hash
-$orbitFiles = @('VpnZapretTray.exe', 'VpnZapretTray.Service.exe')
+$orbitFiles = @('ORBIT.exe', 'ORBIT.Service.exe')
 foreach ($orbitName in $orbitFiles) { Copy-Item -LiteralPath (Join-Path $orbitRepo $orbitName) -Destination (Join-Path $orbitApp $orbitName) }
 function Invoke-OrbitUpdate([string]$File, [string]$Log) {
     $orbitPlanPath = Join-Path (Split-Path -Parent $File) 'smoke-plan.json'
@@ -25,7 +25,7 @@ function Invoke-OrbitUpdate([string]$File, [string]$Log) {
         InstallDirectory = $orbitApp; DataDirectory = (Join-Path $orbitWork 'profile')
         OriginalProcessId = $PID; Portable = $true
     } | ConvertTo-Json | Set-Content -LiteralPath $orbitPlanPath
-    $orbitProcess = Start-Process -FilePath (Join-Path $orbitPublished 'VpnZapretTray.Service.exe') -ArgumentList @('--coordinate-update', ('"' + $orbitPlanPath + '"')) -WindowStyle Hidden -PassThru
+    $orbitProcess = Start-Process -FilePath (Join-Path $orbitPublished 'ORBIT.Service.exe') -ArgumentList @('--coordinate-update', ('"' + $orbitPlanPath + '"')) -WindowStyle Hidden -PassThru
     if (-not $orbitProcess.WaitForExit(90000)) { throw 'Update smoke timed out' }
     $orbitSetupLog = Join-Path (Split-Path -Parent $File) 'setup.log'
     if (Test-Path -LiteralPath $orbitSetupLog) { Copy-Item -LiteralPath $orbitSetupLog -Destination $Log -Force }
@@ -41,22 +41,22 @@ try {
     }
     # Restore a real previous release as the baseline for the failure/rollback case.
     foreach ($orbitName in $orbitFiles) { Copy-Item -LiteralPath (Join-Path $orbitRepo $orbitName) -Destination (Join-Path $orbitApp $orbitName) -Force }
-    $orbitOldHelper = Start-Process -FilePath (Join-Path $orbitRepo 'VpnZapretTray.Service.exe') -ArgumentList '--install' -WindowStyle Hidden -Wait -PassThru
+    $orbitOldHelper = Start-Process -FilePath (Join-Path $orbitRepo 'ORBIT.Service.exe') -ArgumentList '--install' -WindowStyle Hidden -Wait -PassThru
     if ($orbitOldHelper.ExitCode -ne 0) { throw 'Could not prepare previous helper' }
     $orbitCompiler = (Get-Command iscc -ErrorAction SilentlyContinue).Source
     if (-not $orbitCompiler) { $orbitCompiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe' }
     $orbitBadOutput = Join-Path $orbitWork 'failure-package'
     New-Item -ItemType Directory -Path $orbitBadOutput -Force | Out-Null
-    & $orbitCompiler "/DMyAppVersion=$orbitVersion" "/DPublishDir=$orbitPublished" "/DOutputDir=$orbitBadOutput" '/DUpdateSmokeFailCheck=1' (Join-Path $orbitRepo 'installer/VpnZapretTray.iss')
+    & $orbitCompiler "/DMyAppVersion=$orbitVersion" "/DPublishDir=$orbitPublished" "/DOutputDir=$orbitBadOutput" '/DUpdateSmokeFailCheck=1' (Join-Path $orbitRepo 'installer/ORBIT.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Failure smoke installer compilation failed' }
-    $orbitBadInstaller = Join-Path $orbitBadOutput "VpnZapretTray-Setup-$orbitVersion-win-x64.exe"
+    $orbitBadInstaller = Join-Path $orbitBadOutput "ORBIT-Setup-$orbitVersion-win-x64.exe"
     $orbitCode = Invoke-OrbitUpdate $orbitBadInstaller (Join-Path $orbitWork 'rollback.log')
     if ($orbitCode -eq 0) { throw 'Failure injection unexpectedly succeeded' }
     foreach ($orbitName in $orbitFiles) {
         if ((Get-FileHash -LiteralPath (Join-Path $orbitApp $orbitName)).Hash -ne (Get-FileHash -LiteralPath (Join-Path $orbitRepo $orbitName)).Hash) { throw "Rollback failed: $orbitName" }
     }
-    $orbitProtectedHelper = Join-Path $env:ProgramFiles 'VpnZapretTray.Managed/helper/VpnZapretTray.Service.exe'
-    if ((Get-FileHash -LiteralPath $orbitProtectedHelper).Hash -ne (Get-FileHash -LiteralPath (Join-Path $orbitRepo 'VpnZapretTray.Service.exe')).Hash) { throw 'Helper rollback failed' }
+    $orbitProtectedHelper = ((Get-ItemProperty 'HKLM:/SYSTEM/CurrentControlSet/Services/VpnZapretTraySvc').ImagePath).Trim('"')
+    if ((Get-FileHash -LiteralPath $orbitProtectedHelper).Hash -ne (Get-FileHash -LiteralPath (Join-Path $orbitRepo 'ORBIT.Service.exe')).Hash) { throw 'Helper rollback failed' }
     if ((Get-Service VpnZapretTraySvc).Status -ne 'Running') { throw 'Restored helper is not running' }
     if ((Get-FileHash -LiteralPath $orbitCanary).Hash -ne $orbitCanaryHash -or (Get-FileHash -LiteralPath $orbitCustom).Hash -ne $orbitCustomHash) { throw 'Rollback changed user files' }
     # Exercise privileged rollback separately: the user worker cannot repair Program Files.
@@ -65,12 +65,12 @@ try {
     foreach ($orbitName in $orbitFiles) { Copy-Item -LiteralPath (Join-Path $orbitRepo $orbitName) -Destination (Join-Path $orbitApp $orbitName) }
     & icacls $orbitApp /setowner '*S-1-5-32-544' /T /Q
     if ($LASTEXITCODE -ne 0) { throw 'Cannot protect the installed smoke target' }
-    $orbitTrust = Start-Process -FilePath (Join-Path $orbitPublished 'VpnZapretTray.Service.exe') -ArgumentList @('--backup-app', ('"' + $orbitApp + '"')) -WindowStyle Hidden -Wait -PassThru
+    $orbitTrust = Start-Process -FilePath (Join-Path $orbitPublished 'ORBIT.Service.exe') -ArgumentList @('--backup-app', ('"' + $orbitApp + '"')) -WindowStyle Hidden -Wait -PassThru
     if ($orbitTrust.ExitCode -ne 0) { throw 'Installed target is not trusted' }
     foreach ($orbitSmoke in @(@{ File = $orbitInstaller; Log = 'installed-success.log'; Fail = $false }, @{ File = $orbitBadInstaller; Log = 'installed-rollback.log'; Fail = $true })) {
         if ($orbitSmoke.Fail) {
             foreach ($orbitName in $orbitFiles) { Copy-Item -LiteralPath (Join-Path $orbitRepo $orbitName) -Destination (Join-Path $orbitApp $orbitName) -Force }
-            $orbitOldHelper = Start-Process -FilePath (Join-Path $orbitRepo 'VpnZapretTray.Service.exe') -ArgumentList '--install' -WindowStyle Hidden -Wait -PassThru
+            $orbitOldHelper = Start-Process -FilePath (Join-Path $orbitRepo 'ORBIT.Service.exe') -ArgumentList '--install' -WindowStyle Hidden -Wait -PassThru
             if ($orbitOldHelper.ExitCode -ne 0) { throw 'Could not reset previous helper' }
         }
         $orbitLog = Join-Path $orbitWork $orbitSmoke.Log
@@ -81,11 +81,39 @@ try {
         foreach ($orbitName in $orbitFiles) {
             if ((Get-FileHash -LiteralPath (Join-Path $orbitApp $orbitName)).Hash -ne (Get-FileHash -LiteralPath (Join-Path $orbitExpected $orbitName)).Hash) { throw "Installed update/rollback failed: $orbitName" }
         }
-        if ((Get-FileHash -LiteralPath $orbitProtectedHelper).Hash -ne (Get-FileHash -LiteralPath (Join-Path $orbitExpected 'VpnZapretTray.Service.exe')).Hash) { throw 'Installed helper mismatch' }
+        if ((Get-FileHash -LiteralPath $orbitProtectedHelper).Hash -ne (Get-FileHash -LiteralPath (Join-Path $orbitExpected 'ORBIT.Service.exe')).Hash) { throw 'Installed helper mismatch' }
         if ((Get-Service VpnZapretTraySvc).Status -ne 'Running') { throw 'Installed helper is not running' }
     }
-    Write-Output 'Installer smoke passed: portable and installed updates, preservation, failure exit, and rollback of both executables and helper.'
+    # Exercise the actual 2.0.0 updater, not a reconstruction of its old naming rules.
+    $legacy = 'VpnZapretTray'
+    $legacyPackage = Join-Path $orbitWork 'legacy-2.0.0.zip'
+    Invoke-WebRequest -Uri "https://github.com/orbit-zs/orbit/releases/download/v2.0.0/$legacy-2.0.0-win-x64-portable.zip" -OutFile $legacyPackage
+    if ((Get-FileHash -LiteralPath $legacyPackage).Hash -ne '1546f65e40706430c153f68501e2d2c5939cf3755bf32f14e22bc523fce3ae5a') { throw 'Legacy fixture hash mismatch' }
+    $orbitLegacyApp = Join-Path $orbitWork 'legacy-portable'
+    Expand-Archive -LiteralPath $legacyPackage -DestinationPath $orbitLegacyApp -Force
+    $orbitLegacyData = Join-Path $orbitWork 'legacy-profile'
+    New-Item -ItemType Directory -Force -Path $orbitLegacyData | Out-Null
+    $orbitLegacySettings = Join-Path $orbitLegacyData 'settings.json'
+    '{"schemaVersion":2,"firstRunCompleted":true,"setupRevision":1,"checkAppUpdatesAutomatically":false,"enableVpnMode":false,"enableZapretMode":false,"enableHybridMode":false,"strategy":"custom.bat","futureSetting":42}' | Set-Content -LiteralPath $orbitLegacySettings
+    $orbitLegacyHash = (Get-FileHash -LiteralPath $orbitLegacySettings).Hash
+    $orbitLegacyPlan = Join-Path $orbitWork 'legacy-plan.json'
+    @{
+        InstallerPath = $orbitInstaller; ExpectedSha256 = (Get-FileHash -LiteralPath $orbitInstaller).Hash
+        InstallDirectory = $orbitLegacyApp; DataDirectory = $orbitLegacyData
+        OriginalProcessId = $PID; Portable = $true
+    } | ConvertTo-Json | Set-Content -LiteralPath $orbitLegacyPlan
+    $orbitLegacyWorker = Join-Path $orbitWork 'LegacyUpdateWorker.exe'
+    Copy-Item -LiteralPath (Join-Path $orbitLegacyApp "$legacy.Service.exe") -Destination $orbitLegacyWorker
+    $orbitProcess = Start-Process -FilePath $orbitLegacyWorker -ArgumentList @('--coordinate-update', ('"' + $orbitLegacyPlan + '"')) -WindowStyle Hidden -PassThru
+    if (-not $orbitProcess.WaitForExit(120000) -or $orbitProcess.ExitCode -ne 0) { throw 'Real 2.0.0 update coordinator could not upgrade to ORBIT' }
+    foreach ($orbitName in $orbitFiles) {
+        if ((Get-FileHash -LiteralPath (Join-Path $orbitLegacyApp $orbitName)).Hash -ne (Get-FileHash -LiteralPath (Join-Path $orbitPublished $orbitName)).Hash) { throw "Legacy upgrade missing $orbitName" }
+    }
+    if ((Get-FileHash -LiteralPath $orbitLegacySettings).Hash -ne $orbitLegacyHash) { throw 'Legacy upgrade changed settings' }
+    if ((Get-FileHash -LiteralPath (Join-Path $orbitLegacyApp "$legacy.exe")).Hash -ne (Get-FileHash -LiteralPath (Join-Path $orbitPublished 'ORBIT.exe')).Hash) { throw 'Legacy relaunch handoff was not installed' }
+    Write-Output 'Installer smoke passed: portable/installed update and rollback, plus upgrade using the real 2.0.0 update worker with exact settings preservation.'
+
 }
 finally {
-    $orbitCleanup = Start-Process -FilePath (Join-Path $orbitPublished 'VpnZapretTray.Service.exe') -ArgumentList '--uninstall' -WindowStyle Hidden -Wait -PassThru
+    $orbitCleanup = Start-Process -FilePath (Join-Path $orbitPublished 'ORBIT.Service.exe') -ArgumentList '--uninstall' -WindowStyle Hidden -Wait -PassThru
 }

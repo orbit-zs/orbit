@@ -1,6 +1,6 @@
-# Архитектура VpnZapretTray v2.0 (RFC)
+# Архитектура Orbit v2.0 (RFC)
 
-Этот документ фиксирует архитектурные решения эволюции **VpnZapretTray** от прототипа `v1.7.2` (.NET Framework 4.8, WinForms, `csc.exe`, монолит под UAC) к production-ready комплексу `v2.0.0`.
+Этот документ фиксирует архитектурные решения эволюции **Orbit** от прототипа `v1.7.2` (.NET Framework 4.8, WinForms, `csc.exe`, монолит под UAC) к production-ready комплексу `v2.0.0`.
 
 ---
 
@@ -10,7 +10,7 @@
 
 | Область | Состояние в v1.7.2 | Риск / Ограничение | Решение в v2.0.0 |
 |---|---|---|---|
-| **Привилегии** | `requireAdministrator` в `app.manifest`, весь UI работает от Local Admin | Повышенная поверхность атаки UI, необходимость UAC, обход через Task Scheduler | Разделение на user-space UI (`asInvoker`) и службу `VpnZapretTraySvc` (`LocalSystem`) + Portable UAC fallback |
+| **Привилегии** | `requireAdministrator` в `app.manifest`, весь UI работает от Local Admin | Повышенная поверхность атаки UI, необходимость UAC, обход через Task Scheduler | Разделение на user-space UI (`asInvoker`) и службу `OrbitSvc` (`LocalSystem`) + Portable UAC fallback |
 | **Архитектура** | Монолит WinForms (`TrayApp.cs` совмещает UI, переключения и драйверы) | Невозможно тестировать бизнес-логику без ОС и UI; риск гонок при быстрых кликах | Чистые слои `Core` / `Ipc` / `Providers` / `Service` / `UI` + `ModeSwitchStateMachine` с отменой и откатом |
 | **Парсинг `.bat`** | Упрощённые regex-замены по строкам | Ломается на `set`, многострочных `^`, комментариях `rem`/`::`, `game_filter.enabled`, нет валидации | Полноценный `BatStrategyParser` + `StrategyValidator` (dry-run проверка путей и опасных конструкций) |
 | **Связь и подбор** | Только TCP-пинг сервера Happ | Не проверяет реальную проходимость HTTPS/TLS и не умеет искать рабочую стратегию | `HttpConnectivityProbe` (HTTPS/TLS health-check) + `StrategyAutoSelector` |
@@ -23,12 +23,12 @@
 ## 2. Целевая модульная структура
 
 ```
-VpnZapretTray.sln
+ORBIT.sln
 ├── Directory.Build.props            # Единая версия (2.0.0), Nullable=enable, TreatWarningsAsErrors=true
 ├── Directory.Packages.props         # Central Package Management (единые версии NuGet)
 ├── schemas/settings.schema.json     # JSON Schema (draft 2020-12) для settings.json
 ├── src/
-│   ├── VpnZapretTray.Core/          # [net8.0] 100% OS/UI-независимая бизнес-логика
+│   ├── Orbit.Core/          # [net8.0] 100% OS/UI-независимая бизнес-логика
 │   │   ├── Abstractions/            # IDpiBypassProvider, IVpnProvider, IPrivilegedServiceClient, IConflictDetector
 │   │   ├── Configuration/           # AppSettings v2, LegacyIniMigrator, атомарный SettingsStore
 │   │   ├── Diagnostics/             # RollingFileLogger, HttpConnectivityProbe, DiagnosticBundleExporter
@@ -37,14 +37,14 @@ VpnZapretTray.sln
 │   │   ├── Strategies/              # BatStrategyParser, StrategyValidator, StrategyAutoSelector
 │   │   ├── Updates/                 # GitHubUpdateService (ETag + redirect fallback), SelfUpdater (SHA-256)
 │   │   └── Versioning/              # SemanticVersion (SemVer + Win32 версии)
-│   ├── VpnZapretTray.Ipc/           # [net8.0] Контракт, фрейминг, ACL Named Pipe сервер/клиент
-│   ├── VpnZapretTray.Providers/     # [net8.0] Windows SCM, zero-trust executor, Happ, WinDivert/TUN детектор
-│   ├── VpnZapretTray.Service/       # [net8.0-windows] Служба VpnZapretTraySvc (LocalSystem)
-│   └── VpnZapretTray.UI/            # [net8.0-windows] Avalonia 11 tray UI, хоткеи, мастер первого запуска
+│   ├── Orbit.Ipc/           # [net8.0] Контракт, фрейминг, ACL Named Pipe сервер/клиент
+│   ├── Orbit.Providers/     # [net8.0] Windows SCM, zero-trust executor, Happ, WinDivert/TUN детектор
+│   ├── Orbit.Service/       # [net8.0-windows] Служба OrbitSvc (LocalSystem)
+│   └── Orbit.UI/            # [net8.0-windows] Avalonia 11 tray UI, хоткеи, мастер первого запуска
 ├── tests/
-│   └── VpnZapretTray.Tests/         # [net8.0] xUnit unit + in-process IPC loopback тесты
+│   └── Orbit.Tests/         # [net8.0] xUnit unit + in-process IPC loopback тесты
 └── installer/
-    └── VpnZapretTray.iss            # Inno Setup: установка/обновление/удаление службы + ярлыки
+    └── ORBIT.iss            # Inno Setup: установка/обновление/удаление службы + ярлыки
 ```
 
 ### Принцип инверсии зависимостей
@@ -59,9 +59,9 @@ VpnZapretTray.sln
 ### Два режима исполнения
 
 1. **Service Mode (основной, после установки через инсталлятор)**
-   - `VpnZapretTray.exe` запускается с манифестом `asInvoker` (обычный пользователь, **без UAC**).
-   - `VpnZapretTray.Service.exe` работает как Windows Service (`VpnZapretTraySvc`) под `LocalSystem` с автозапуском и политикой восстановления SCM (`sc.exe failure` — перезапуск при сбое).
-   - Связь идёт по локальному именованному каналу `\\.\pipe\VpnZapretTray.Ipc.v1`.
+   - `ORBIT.exe` запускается с манифестом `asInvoker` (обычный пользователь, **без UAC**).
+   - `ORBIT.Service.exe` работает как Windows Service (`OrbitSvc`) под `LocalSystem` с автозапуском и политикой восстановления SCM (`sc.exe failure` — перезапуск при сбое).
+   - Связь идёт по локальному именованному каналу `\\.\pipe\Orbit.Ipc.v1`.
    - Автозапуск UI — стандартная ветка реестра `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` без хаков с Планировщиком.
 
 2. **Portable Elevated Mode (fallback)**
@@ -161,6 +161,6 @@ VpnZapretTray.sln
 - **Единый источник версии**: `<VersionPrefix>2.0.0</VersionPrefix>` в `Directory.Build.props`. Из неё автоматически формируются версии всех сборок, имя Portable ZIP, версия инсталлятора Inno Setup и `SHA256SUMS.txt`.
 - **Качество кода**: `Nullable=enable`, `AnalysisLevel=latest-recommended`, `TreatWarningsAsErrors=true`, `EnforceCodeStyleInBuild=true`, `Deterministic=true`, проверка форматирования `dotnet format --verify-no-changes` в CI.
 - **Артефакты релиза**:
-  1. `VpnZapretTray-Setup-<ver>-win-x64.exe` — инсталлятор Inno Setup (устанавливает и запускает `VpnZapretTraySvc`, обновляет поверх старой версии с корректной остановкой службы и удаляет всё чисто при деинсталляции).
-  2. `VpnZapretTray-<ver>-win-x64-portable.zip` — автономный портативный архив.
+  1. `ORBIT-Setup-<ver>-win-x64.exe` — инсталлятор Inno Setup (устанавливает и запускает `OrbitSvc`, обновляет поверх старой версии с корректной остановкой службы и удаляет всё чисто при деинсталляции).
+  2. `Orbit-<ver>-win-x64-portable.zip` — автономный портативный архив.
   3. `SHA256SUMS.txt` — контрольные суммы всех артефактов релиза.
