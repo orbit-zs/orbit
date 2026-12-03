@@ -15,6 +15,11 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--proxy-cleanup")
+        {
+            ProxyCleanupSmoke.RunAsync().GetAwaiter().GetResult();
+            return;
+        }
         if (args.Length == 2 && args[0] == "--visual")
         {
             VisualSmoke.Run(args[1]);

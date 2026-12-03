@@ -3,6 +3,7 @@ using Orbit.Core.Configuration;
 using Orbit.Core.Domain;
 using Orbit.Providers.Happ;
 using Orbit.Providers.Vpn;
+using Orbit.Providers.Windows;
 
 namespace Orbit.Providers.V2rayN;
 
@@ -16,6 +17,7 @@ public sealed class SwitchableVpnProvider : IVpnProvider, IProxyCapableVpnProvid
     private readonly HappVpnProvider _happ;
     private readonly V2rayNVpnProvider _v2rayN;
     private readonly Dictionary<VpnClientKind, IVpnProvider> _providers;
+    private readonly ManualProxyCleanup? _proxyCleanup;
     private readonly VpnClientKind[] _priorityOrder =
     [
         VpnClientKind.V2rayN,
@@ -41,6 +43,7 @@ public sealed class SwitchableVpnProvider : IVpnProvider, IProxyCapableVpnProvid
         _settingsAccessor = settingsAccessor;
         _happ = happ;
         _v2rayN = v2rayN;
+        if (OperatingSystem.IsWindows()) { _proxyCleanup = new ManualProxyCleanup(new WindowsManualProxySettings()); }
 
         Dictionary<VpnClientKind, IVpnProvider> map = new()
         {
@@ -145,13 +148,8 @@ public sealed class SwitchableVpnProvider : IVpnProvider, IProxyCapableVpnProvid
         await GetProvider(target).ConnectAsync(autoConnect, hideWindow, cancellationToken);
     }
 
-    public async Task DisconnectAsync(CancellationToken cancellationToken = default)
-    {
-        foreach (KeyValuePair<VpnClientKind, IVpnProvider> kv in _providers)
-        {
-            await DisconnectIfNeededAsync(kv.Value, cancellationToken);
-        }
-    }
+    public Task DisconnectAsync(CancellationToken cancellationToken = default) =>
+        DisconnectProvidersAsync(_providers.Values, proxyOnly: false, cancellationToken);
 
     public Task OpenUiAsync(CancellationToken cancellationToken = default) =>
         GetProvider(GetEffectiveClientKind()).OpenUiAsync(cancellationToken);
@@ -193,16 +191,8 @@ public sealed class SwitchableVpnProvider : IVpnProvider, IProxyCapableVpnProvid
         return await proxyProvider.StartProxyOnlyAsync(cancellationToken);
     }
 
-    public async Task StopProxyOnlyAsync(CancellationToken cancellationToken = default)
-    {
-        foreach (KeyValuePair<VpnClientKind, IVpnProvider> kv in _providers)
-        {
-            if (kv.Value is IProxyCapableVpnProvider proxyProvider)
-            {
-                await proxyProvider.StopProxyOnlyAsync(cancellationToken);
-            }
-        }
-    }
+    public Task StopProxyOnlyAsync(CancellationToken cancellationToken = default) =>
+        DisconnectProvidersAsync(_providers.Values, proxyOnly: true, cancellationToken);
 
     private IProxyCapableVpnProvider? ResolveProxyCapableProvider()
     {
@@ -230,17 +220,27 @@ public sealed class SwitchableVpnProvider : IVpnProvider, IProxyCapableVpnProvid
     private IVpnProvider GetProvider(VpnClientKind kind) =>
         _providers.TryGetValue(kind, out IVpnProvider? p) ? p : _happ;
 
-    private async Task DisconnectOthersAsync(VpnClientKind target, CancellationToken ct)
-    {
-        foreach (KeyValuePair<VpnClientKind, IVpnProvider> kv in _providers)
-        {
-            if (kv.Key == target)
-            {
-                continue;
-            }
+    private Task DisconnectOthersAsync(VpnClientKind target, CancellationToken ct) =>
+        DisconnectProvidersAsync(_providers.Where(kv => kv.Key != target).Select(kv => kv.Value), proxyOnly: false, ct);
 
-            await DisconnectIfNeededAsync(kv.Value, ct);
+    private Task DisconnectProvidersAsync(IEnumerable<IVpnProvider> providers, bool proxyOnly, CancellationToken ct)
+    {
+        IVpnProvider[] stopping = providers.ToArray();
+        ProxyEndpointInfo[] endpoints = stopping.OfType<IProxyCapableVpnProvider>()
+            .Where(p => p.SupportsLocalProxy).Select(p => p.TryGetLocalProxyEndpoint())
+            .OfType<ProxyEndpointInfo>().ToArray();
+        async Task StopAsync(CancellationToken token)
+        {
+            foreach (IVpnProvider provider in stopping)
+            {
+                if (proxyOnly)
+                {
+                    if (provider is IProxyCapableVpnProvider proxy) { await proxy.StopProxyOnlyAsync(token); }
+                }
+                else { await DisconnectIfNeededAsync(provider, token); }
+            }
         }
+        return _proxyCleanup is null ? StopAsync(ct) : _proxyCleanup.RunAsync(endpoints, StopAsync, ct);
     }
 
     private static bool IsProviderTunnelOrAppActive(IVpnProvider provider) => provider switch
