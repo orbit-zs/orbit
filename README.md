@@ -9,10 +9,10 @@
 **Переключение между Zapret, Гибридом (Zapret + Proxy) и VPN на Windows.**
 
 [![Build / Release](https://github.com/orbit-zs/orbit/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/orbit-zs/orbit/actions/workflows/build.yml)
-[![Release 2.0 stable](https://img.shields.io/badge/Release-2.0.1-stable-green)](https://github.com/orbit-zs/orbit/releases/tag/v2.0.1)
+[![Release 2.0 stable](https://img.shields.io/badge/Release-2.0.2-stable-green)](https://github.com/orbit-zs/orbit/releases/tag/v2.0.2)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[Скачать 2.0 stable](https://github.com/orbit-zs/orbit/releases/tag/v2.0.1) · [English](README.en.md) · [Сообщить о баге](https://github.com/orbit-zs/orbit/issues)
+[Скачать 2.0 stable](https://github.com/orbit-zs/orbit/releases/tag/v2.0.2) · [English](README.en.md) · [Сообщить о баге](https://github.com/orbit-zs/orbit/issues)
 
 </div>
 
@@ -24,7 +24,7 @@ ORBIT переключает **Zapret** (`winws.exe` / `winws2.exe`), **Гибр
 
 В архиве **Code → Download ZIP** готовые EXE находятся в корне: распакуйте архив целиком и запустите `ORBIT.exe`.
 
-1. Скачайте [архив или установщик ORBIT 2.0 stable](https://github.com/orbit-zs/orbit/releases/tag/v2.0.1) и запустите `ORBIT.exe`.
+1. Скачайте [архив или установщик ORBIT 2.0 stable](https://github.com/orbit-zs/orbit/releases/tag/v2.0.2) и запустите `ORBIT.exe`.
 2. В мастере выберите Zapret, VPN или оба режима. Для Zapret выберите свою папку (поддерживаются `winws.exe` и `winws2.exe` с Lua) или загрузку официальной сборки. После UAC мастер подготовит защищённую копию для службы.
 3. Для VPN или прокси-слоя Гибрида укажите любой поддерживаемый клиент: [v2rayN](https://github.com/2dust/v2rayN/releases), [Happ](https://github.com/Happ-proxy/happ-desktop/releases), [AmneziaVPN](https://github.com/amnezia-vpn/amnezia-client/releases), Cloudflare WARP, Nekoray / Nekobox, Hysteria 2 или свой локальный SOCKS5-порт.
 

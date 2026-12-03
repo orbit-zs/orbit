@@ -59,6 +59,20 @@ internal static class DesktopSmoke
                 Move(panel.Bounds.Left + panel.Bounds.Width / 2, panel.Bounds.Top + panel.Bounds.Height / 2);
                 await Task.Delay(850);
                 Require(Windows(process.Id).Any(IsPanel), "Panel collapsed while pointer remained inside it.");
+                if (attempt == 0)
+                {
+                    ProcessStartInfo snapshot = new("pwsh") { UseShellExecute = false, CreateNoWindow = true };
+                    foreach (string argument in new[] { "-NoProfile", "-File", Path.GetFullPath("tests/Capture-Desktop.ps1"),
+                        "-Left", panel.Bounds.Left.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        "-Top", panel.Bounds.Top.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        "-Width", panel.Bounds.Width.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        "-Height", panel.Bounds.Height.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        "-OutputPath", Path.GetFullPath(Path.Combine(workDirectory, "panel-native.png")) })
+                    { snapshot.ArgumentList.Add(argument); }
+                    using Process capture = Process.Start(snapshot) ?? throw new IOException("Could not capture isolated desktop.");
+                    await capture.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+                    Require(capture.ExitCode == 0, "Isolated desktop screenshot failed.");
+                }
                 Move(5, 5);
                 await WaitAsync(() => !Windows(process.Id).Any(IsPanel), "panel collapses after pointer leaves");
             }

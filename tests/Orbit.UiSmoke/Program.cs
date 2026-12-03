@@ -15,6 +15,11 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--visual")
+        {
+            VisualSmoke.Run(args[1]);
+            return;
+        }
         if (args.Length == 3 && args[0] == "--desktop")
         {
             DesktopSmoke.RunAsync(args[1], args[2]).GetAwaiter().GetResult();

@@ -4,6 +4,7 @@
     <TargetFramework>net8.0-windows</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" />
     <ProjectReference Include="..\..\src\Orbit.UI\Orbit.UI.csproj" />
   </ItemGroup>
 </Project>
