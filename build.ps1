@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds VpnZapretTray solution and executes unit tests.
+    Builds Orbit solution and executes unit tests.
 #>
 [CmdletBinding()]
 param(
@@ -11,7 +11,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
-$sln = Join-Path $root "VpnZapretTray.sln"
+$sln = Join-Path $root "ORBIT.sln"
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw "dotnet SDK 8.0+ is required. Install from https://dotnet.microsoft.com/download/dotnet/8.0"
@@ -21,7 +21,7 @@ Write-Host "Restoring packages..." -ForegroundColor Cyan
 & dotnet restore $sln --nologo
 if ($LASTEXITCODE -ne 0) { throw "dotnet restore failed ($LASTEXITCODE)" }
 
-Write-Host "Building VpnZapretTray.sln ($Configuration)..." -ForegroundColor Cyan
+Write-Host "Building ORBIT.sln ($Configuration)..." -ForegroundColor Cyan
 & dotnet build $sln -c $Configuration --no-restore --nologo
 if ($LASTEXITCODE -ne 0) { throw "dotnet build failed ($LASTEXITCODE)" }
 

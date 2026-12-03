@@ -9,11 +9,11 @@ TestResults/
 *.log
 
 # Legacy / release packages
-VpnZapretTray.exe
-!/VpnZapretTray.exe
-VpnZapretTray.old*.exe
-VpnZapretTray-*.zip
-VpnZapretTray-Setup-*.exe
+ORBIT.exe
+!/ORBIT.exe
+ORBIT.old*.exe
+ORBIT-*.zip
+ORBIT-Setup-*.exe
 SHA256SUMS.txt
 
 # IDE & OS

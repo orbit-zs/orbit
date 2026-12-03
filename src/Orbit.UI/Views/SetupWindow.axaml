@@ -1,0 +1,220 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Orbit.UI.ViewModels"
+        xmlns:controls="using:Orbit.UI.Controls"
+        x:Class="Orbit.UI.Views.SetupWindow" x:DataType="vm:SetupViewModel"
+        Title="ORBIT — первая настройка" Width="716" Height="688" CanResize="False"
+        WindowStartupLocation="CenterScreen" SystemDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        TransparencyBackgroundFallback="Transparent" ClipToBounds="False"
+        Icon="avares://ORBIT/Assets/app.ico">
+  <Window.Styles>
+    <Style Selector="Border.component">
+      <Setter Property="Background" Value="{StaticResource GlassInputBrush}" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{StaticResource BorderHairlineBrush}" />
+      <Setter Property="Padding" Value="16,14" />
+    </Style>
+    <Style Selector="Border.component.zapret.selected">
+      <Setter Property="BorderBrush" Value="#6538E1FF" />
+      <Setter Property="Background" Value="#1038E1FF" />
+    </Style>
+    <Style Selector="Border.component.vpn.selected">
+      <Setter Property="BorderBrush" Value="#652EE8A5" />
+      <Setter Property="Background" Value="#102EE8A5" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.step">
+      <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.step.active">
+      <Setter Property="Foreground" Value="{StaticResource ZapretAccentBrush}" />
+    </Style>
+    <Style Selector="Border.status">
+      <Setter Property="BorderBrush" Value="{StaticResource BorderHairlineBrush}" />
+    </Style>
+    <Style Selector="Border.status.complete">
+      <Setter Property="BorderBrush" Value="#662EE8A5" />
+    </Style>
+    <Style Selector="Border.status.error">
+      <Setter Property="BorderBrush" Value="#66F06565" />
+    </Style>
+  </Window.Styles>
+  <Grid RowDefinitions="200,12,*,12,56" Margin="14,8,14,18">
+    <Grid ClipToBounds="False">
+      <Border Margin="0,48,0,0" CornerRadius="28"
+              BorderBrush="{StaticResource GlassRimBorderBrush}" BorderThickness="1"
+              BoxShadow="0 12 32 0 #70000000" PointerPressed="OnHeaderPointerPressed">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,100%" EndPoint="85%,0%">
+            <GradientStop Color="#FC24203D" Offset="0" />
+            <GradientStop Color="#FC11131D" Offset="1" />
+          </LinearGradientBrush>
+        </Border.Background>
+        <StackPanel Margin="24,20,190,20" Spacing="9" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="9">
+            <Ellipse Width="7" Height="7" Fill="{StaticResource OffAccentBrush}" />
+            <TextBlock Text="ORBIT" FontSize="11" FontWeight="SemiBold" LetterSpacing="1.8" />
+            <TextBlock Text="/ ПЕРВАЯ НАСТРОЙКА" FontSize="10" LetterSpacing="1" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="{Binding HeaderTitle}" FontSize="25" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding HeaderDescription}" Classes="caption" />
+        </StackPanel>
+      </Border>
+      <Viewbox Width="148" Height="198" HorizontalAlignment="Right" Margin="0,0,24,0" IsHitTestVisible="False">
+        <controls:MascotStageControl Width="248" Height="320" Mode="{Binding MascotMode}" />
+      </Viewbox>
+      <Button Classes="orbit-chrome close" Command="{Binding CloseCommand}"
+              HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,60,12,0" ToolTip.Tip="Закрыть настройку">
+        <PathIcon Data="{StaticResource IconClose}" Width="10" Height="10" />
+      </Button>
+    </Grid>
+    <Border Grid.Row="2" CornerRadius="22" Background="#FA131521"
+            BorderBrush="{StaticResource GlassRimBorderBrush}" BorderThickness="1" Padding="20,16">
+      <Grid RowDefinitions="Auto,16,*">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="Компоненты" Classes="step" Classes.active="{Binding IsComponentStep}" FontWeight="Medium" />
+            <TextBlock Text="/" Foreground="{StaticResource TextMutedBrush}" />
+            <TextBlock Text="Подготовка" Classes="step" Classes.active="{Binding IsCheckStep}" FontWeight="Medium" />
+          </StackPanel>
+          <TextBlock Grid.Column="1" Text="{Binding StepLabel}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+        </Grid>
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+          <Grid>
+            <StackPanel IsVisible="{Binding IsComponentStep}" Spacing="10">
+              <StackPanel Spacing="10" IsEnabled="{Binding CanEdit}">
+                <Border Classes="component zapret" Classes.selected="{Binding UseZapret}">
+                  <Grid ColumnDefinitions="30,*,Auto">
+                    <PathIcon Data="{StaticResource IconShieldBolt}" Width="21" Height="21" Foreground="{StaticResource ZapretAccentBrush}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                    <StackPanel Grid.Column="1" Spacing="6" Margin="10,0,12,0">
+                      <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="Zapret" FontSize="16" FontWeight="SemiBold" />
+                        <Border Background="#1438E1FF" CornerRadius="5" Padding="7,2" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding ZapretStatus}" FontSize="10" Foreground="{StaticResource ZapretAccentBrush}" />
+                        </Border>
+                      </StackPanel>
+                      <TextBlock Text="Доступ к YouTube, Discord и другим сервисам." Classes="caption" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="2" IsChecked="{Binding UseZapret}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" ToolTip.Tip="Использовать Zapret" />
+                  </Grid>
+                </Border>
+                <StackPanel IsVisible="{Binding UseZapret}" Spacing="8" Margin="4,0,4,4">
+                  <ComboBox Classes="glass-combo" ItemsSource="{Binding ZapretSources}" SelectedIndex="{Binding ZapretSourceIndex}" HorizontalAlignment="Stretch" />
+                  <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding UseExistingZapret}">
+                    <TextBox Classes="glass-input" Text="{Binding ZapretPath}" Watermark="Папка вашей версии Zapret" />
+                    <Button Grid.Column="1" Classes="glass-btn" Click="BrowseZapret" Margin="8,0,0,0" ToolTip.Tip="Выбрать папку Zapret">
+                      <PathIcon Data="{StaticResource IconFolder}" Width="15" Height="15" />
+                    </Button>
+                  </Grid>
+                </StackPanel>
+                <Border Classes="component vpn" Classes.selected="{Binding UseVpn}">
+                  <Grid ColumnDefinitions="30,*,Auto">
+                    <PathIcon Data="{StaticResource IconGlobe}" Width="21" Height="21" Foreground="{StaticResource VpnAccentBrush}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                    <StackPanel Grid.Column="1" Spacing="6" Margin="10,0,12,0">
+                      <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="VPN" FontSize="16" FontWeight="SemiBold" />
+                        <Border Background="#142EE8A5" CornerRadius="5" Padding="7,2" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding VpnStatus}" FontSize="10" Foreground="{StaticResource VpnAccentBrush}" />
+                        </Border>
+                      </StackPanel>
+                      <TextBlock Text="{Binding VpnDescription}" Classes="caption" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="2" IsChecked="{Binding UseVpn}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" ToolTip.Tip="Использовать VPN" />
+                  </Grid>
+                </Border>
+                <StackPanel IsVisible="{Binding UseVpn}" Spacing="10" Margin="4,2">
+                  <Grid ColumnDefinitions="*,Auto,Auto">
+                    <ComboBox Classes="glass-combo" ItemsSource="{Binding VpnClients}" SelectedItem="{Binding VpnClient}" HorizontalAlignment="Stretch" />
+                    <Button Grid.Column="1" Classes="glass-btn" Content="v2rayN ↗" Command="{Binding DownloadV2rayNCommand}" Margin="10,0,0,0" />
+                    <Button Grid.Column="2" Classes="glass-btn" Content="Happ ↗" Command="{Binding DownloadHappCommand}" Margin="6,0,0,0" />
+                  </Grid>
+                  <TextBlock Text="Сначала добавьте сервер или подписку в VPN-клиент. ORBIT не предоставляет серверы." Classes="caption" />
+                </StackPanel>
+                <Button Classes="glass-btn" Command="{Binding ToggleAdvancedCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,12">
+                  <Grid ColumnDefinitions="20,*,Auto">
+                    <PathIcon Data="{StaticResource IconSliders}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" Text="Дополнительные настройки" Margin="8,0,0,0" />
+                    <TextBlock Grid.Column="2" Text="⌄" Foreground="{StaticResource TextSecondaryBrush}" />
+                  </Grid>
+                </Button>
+                <Border IsVisible="{Binding ShowAdvanced}">
+                  <StackPanel Spacing="9" Margin="0,10,0,2">
+                    <TextBlock Text="Программы ищем автоматически. Здесь можно указать свои пути." Classes="caption" />
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBox Classes="glass-input" Text="{Binding V2rayNPath}" Watermark="Путь к v2rayN.exe" />
+                      <Button Grid.Column="1" Classes="glass-btn" Click="BrowseV2rayN" Margin="8,0,0,0" ToolTip.Tip="Выбрать v2rayN.exe">
+                        <PathIcon Data="{StaticResource IconFolder}" Width="15" Height="15" />
+                      </Button>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBox Classes="glass-input" Text="{Binding HappPath}" Watermark="Путь к Happ.exe" />
+                      <Button Grid.Column="1" Classes="glass-btn" Click="BrowseHapp" Margin="8,0,0,0" ToolTip.Tip="Выбрать Happ.exe">
+                        <PathIcon Data="{StaticResource IconFolder}" Width="15" Height="15" />
+                      </Button>
+                    </Grid>
+                    <Button Classes="glass-btn" Content="Найти программы ещё раз" Command="{Binding DetectCommand}" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+              <TextBlock Text="{Binding Status}" IsVisible="{Binding HasError}" Foreground="{StaticResource DangerAccentBrush}" TextWrapping="Wrap" FontSize="12" />
+            </StackPanel>
+            <StackPanel IsVisible="{Binding IsCheckStep}" Spacing="16">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="5">
+                  <TextBlock Text="{Binding SelectionSummary}" FontSize="20" FontWeight="SemiBold" />
+                  <TextBlock Text="Одна настройка — дальше из трея." Classes="caption" />
+                </StackPanel>
+                <PathIcon Grid.Column="1" Data="{StaticResource IconActivity}" Width="26" Height="26" Foreground="{StaticResource ZapretAccentBrush}" />
+              </Grid>
+              <StackPanel Spacing="10" IsVisible="{Binding !Completed}">
+                <Grid ColumnDefinitions="24,*">
+                  <PathIcon Data="{StaticResource IconDownload}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" />
+                  <TextBlock Grid.Column="1" Text="Подготовим нужные компоненты и службу запуска." Classes="caption" />
+                </Grid>
+                <Grid ColumnDefinitions="24,*">
+                  <PathIcon Data="{StaticResource IconCheck}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" />
+                  <TextBlock Grid.Column="1" Text="Сохраним настройки без переключения соединения." Classes="caption" />
+                </Grid>
+              </StackPanel>
+              <TextBlock IsVisible="{Binding ShowSourceNotice}" Classes="caption" FontSize="11"
+                         Text="{Binding SourceNotice}" />
+              <StackPanel IsVisible="{Binding ShowStrategyTest}" Spacing="9">
+                <TextBlock Text="Проверить одну стратегию — по желанию" FontWeight="Medium" />
+                <TextBlock Text="Временно включим выбранную стратегию и затем вернём исходный режим. VPN не проверяется." Classes="caption" />
+                <ComboBox Classes="glass-combo" ItemsSource="{Binding TestStrategies}" SelectedItem="{Binding SelectedTestStrategy}" HorizontalAlignment="Stretch" IsEnabled="{Binding !IsBusy}" />
+                <Button Classes="glass-btn" Content="Проверить выбранную" Command="{Binding TestStrategyCommand}" />
+              </StackPanel>
+              <Border Classes="status" Classes.error="{Binding HasError}" Classes.complete="{Binding Completed}"
+                      Background="{StaticResource GlassInputBrush}" CornerRadius="12" BorderThickness="1"
+                      Padding="14">
+                <StackPanel Spacing="10">
+                  <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" />
+                  <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </Grid>
+    </Border>
+    <Border Grid.Row="4" CornerRadius="18" Background="#FA12141E"
+            BorderBrush="{StaticResource GlassRimBorderBrush}" BorderThickness="1" Padding="12,8">
+      <Grid ColumnDefinitions="*,Auto">
+        <Button Classes="glass-btn" Content="Позже" Command="{Binding CloseCommand}" IsVisible="{Binding ShowLater}" />
+        <Button Classes="glass-btn" Content="Отмена" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Classes="glass-btn" Content="Назад" Command="{Binding BackCommand}" IsVisible="{Binding ShowBack}" />
+          <Button Classes="glass-btn glass-accent" Content="Продолжить" Command="{Binding NextCommand}" IsVisible="{Binding ShowNext}" Padding="20,8" />
+          <Button Classes="glass-btn glass-accent" Content="Подготовить и завершить" Command="{Binding RunCommand}" IsVisible="{Binding ShowRun}" Padding="20,8" />
+          <Button Classes="glass-btn glass-accent" Content="Открыть ORBIT" Command="{Binding CloseCommand}" IsVisible="{Binding Completed}" Padding="20,8" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

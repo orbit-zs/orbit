@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Orbit.Ipc</RootNamespace>
+    <AssemblyName>Orbit.Ipc</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Orbit.Core\Orbit.Core.csproj" />
+    <PackageReference Include="System.IO.Pipes.AccessControl" />
+    <PackageReference Include="System.Security.Principal.Windows" />
+  </ItemGroup>
+</Project>

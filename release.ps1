@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds, tests, and packages VpnZapretTray as both Portable ZIP and Inno Setup Installer,
+    Builds, tests, and packages Orbit as both Portable ZIP and Inno Setup Installer,
     generating SHA256SUMS.txt using the single source version in Directory.Build.props.
 #>
 [CmdletBinding()]
@@ -22,7 +22,7 @@ $root = $PSScriptRoot
 $version = $props.Project.PropertyGroup.VersionPrefix | Where-Object { $_ } | Select-Object -First 1
 if (-not $version) { throw "Could not read VersionPrefix from Directory.Build.props" }
 
-Write-Host "=== Releasing VpnZapretTray v$version ($Runtime, $Configuration) ===" -ForegroundColor Cyan
+Write-Host "=== Releasing Orbit v$version ($Runtime, $Configuration) ===" -ForegroundColor Cyan
 
 if (-not $SkipTests) {
     & (Join-Path $root "build.ps1") -Configuration $Configuration
@@ -53,8 +53,8 @@ New-Item -ItemType Directory -Force -Path $artifactsDir, $publishDir, $portableS
 
 $scFlag = if ($SelfContained) { "true" } else { "false" }
 
-Write-Host "Publishing VpnZapretTray.UI ($Runtime)..." -ForegroundColor Cyan
-& dotnet publish (Join-Path $root "src\VpnZapretTray.UI\VpnZapretTray.UI.csproj") `
+Write-Host "Publishing Orbit.UI ($Runtime)..." -ForegroundColor Cyan
+& dotnet publish (Join-Path $root "src\Orbit.UI\Orbit.UI.csproj") `
     -c $Configuration `
     -r $Runtime `
     --self-contained $scFlag `
@@ -66,8 +66,8 @@ Write-Host "Publishing VpnZapretTray.UI ($Runtime)..." -ForegroundColor Cyan
     -o $portableStaging
 if ($LASTEXITCODE -ne 0) { throw "UI publish failed ($LASTEXITCODE)" }
 
-Write-Host "Publishing VpnZapretTray.Service ($Runtime)..." -ForegroundColor Cyan
-& dotnet publish (Join-Path $root "src\VpnZapretTray.Service\VpnZapretTray.Service.csproj") `
+Write-Host "Publishing Orbit.Service ($Runtime)..." -ForegroundColor Cyan
+& dotnet publish (Join-Path $root "src\Orbit.Service\Orbit.Service.csproj") `
     -c $Configuration `
     -r $Runtime `
     --self-contained $scFlag `
@@ -79,7 +79,7 @@ Write-Host "Publishing VpnZapretTray.Service ($Runtime)..." -ForegroundColor Cya
 if ($LASTEXITCODE -ne 0) { throw "Service publish failed ($LASTEXITCODE)" }
 
 # The portable archive and installed application contain only the two bundled executables.
-$runtimeFiles = @("VpnZapretTray.exe", "VpnZapretTray.Service.exe")
+$runtimeFiles = @("ORBIT.exe", "ORBIT.Service.exe")
 $unexpectedFiles = @(Get-ChildItem -LiteralPath $portableStaging -Force | Where-Object { $_.PSIsContainer -or $_.Name -notin $runtimeFiles })
 if ($unexpectedFiles.Count -gt 0) {
     throw "Unexpected publish output: $($unexpectedFiles.Name -join ', '). Check bundling before packaging."
@@ -90,7 +90,7 @@ foreach ($fileName in $runtimeFiles) {
     Copy-Item -LiteralPath $source -Destination (Join-Path $publishDir $fileName) -Force -ErrorAction Stop
 }
 
-$zipName = "VpnZapretTray-$version-$Runtime-portable.zip"
+$zipName = "ORBIT-$version-$Runtime-portable.zip"
 $zipPath = Join-Path $artifactsDir $zipName
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Compress-Archive -Path (Join-Path $portableStaging "*") -DestinationPath $zipPath -CompressionLevel Optimal
@@ -115,13 +115,18 @@ if (-not $SkipInstaller) {
 
     if ($isccExe) {
         Write-Host "Compiling Inno Setup installer..." -ForegroundColor Cyan
-        $iss = Join-Path $root "installer\VpnZapretTray.iss"
+        $iss = Join-Path $root "installer\ORBIT.iss"
         & $isccExe "/DMyAppVersion=$version" "/DPublishDir=$portableStaging" "/DOutputDir=$artifactsDir" $iss
         if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed ($LASTEXITCODE)" }
 
-        $setupExe = Join-Path $artifactsDir "VpnZapretTray-Setup-$version-$Runtime.exe"
+        $setupExe = Join-Path $artifactsDir "ORBIT-Setup-$version-$Runtime.exe"
         if (Test-Path $setupExe) {
             $releaseFiles += $setupExe
+            # The 2.0 updater requires its historical asset name for the one-time handoff to ORBIT.
+            $legacyProduct = 'VpnZapretTray'
+            $legacySetup = Join-Path $artifactsDir "$legacyProduct-Setup-$version-$Runtime.exe"
+            Copy-Item -LiteralPath $setupExe -Destination $legacySetup -Force
+            $releaseFiles += $legacySetup
             Write-Host "Installer created: $setupExe" -ForegroundColor Green
         }
     } else {
