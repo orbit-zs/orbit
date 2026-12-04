@@ -1,0 +1,118 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Orbit.UI.ViewModels"
+             x:Class="Orbit.UI.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <StackPanel Spacing="10">
+    <!-- Paths & Active VPN Client -->
+    <Grid ColumnDefinitions="110,*,Auto" RowDefinitions="Auto,8,Auto,8,Auto,8,Auto,8,Auto,8,Auto,8,Auto,8,Auto">
+      <TextBlock Grid.Row="0" Grid.Column="0" Text="VPN-клиент" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+      <ComboBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2"
+                Classes="glass-combo"
+                ItemsSource="{Binding VpnClientOptions}"
+                SelectedItem="{Binding SelectedVpnClientOption}"
+                HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:VpnClientOption">
+            <TextBlock Text="{Binding DisplayName}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+
+      <TextBlock Grid.Row="2" Grid.Column="0" Text="Папка Zapret" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBox Grid.Row="2" Grid.Column="1" Classes="glass-input" Text="{Binding ZapretPath}" Margin="0,0,8,0" />
+      <Button Grid.Row="2" Grid.Column="2" Classes="glass-btn" Padding="8,6" Click="OnBrowseZapretClick">
+        <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+      </Button>
+
+      <TextBlock Grid.Row="4" Grid.Column="0" Text="v2rayN" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBox Grid.Row="4" Grid.Column="1" Classes="glass-input" Text="{Binding V2rayNPath}" Margin="0,0,8,0" />
+      <Button Grid.Row="4" Grid.Column="2" Classes="glass-btn" Padding="8,6" Click="OnBrowseV2rayNClick">
+        <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+      </Button>
+
+      <TextBlock Grid.Row="6" Grid.Column="0" Text="Happ" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBox Grid.Row="6" Grid.Column="1" Classes="glass-input" Text="{Binding HappPath}" Margin="0,0,8,0" />
+      <Button Grid.Row="6" Grid.Column="2" Classes="glass-btn" Padding="8,6" Click="OnBrowseHappClick">
+        <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+      </Button>
+
+      <TextBlock Grid.Row="8" Grid.Column="0" Text="AmneziaVPN" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBox Grid.Row="8" Grid.Column="1" Classes="glass-input" Text="{Binding AmneziaVpnPath}" Margin="0,0,8,0" />
+      <Button Grid.Row="8" Grid.Column="2" Classes="glass-btn" Padding="8,6" Click="OnBrowseAmneziaClick">
+        <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+      </Button>
+
+      <TextBlock Grid.Row="10" Grid.Column="0" Text="WARP" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBox Grid.Row="10" Grid.Column="1" Classes="glass-input" Text="{Binding WarpPath}" Margin="0,0,8,0" />
+      <Button Grid.Row="10" Grid.Column="2" Classes="glass-btn" Padding="8,6" Click="OnBrowseWarpClick">
+        <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+      </Button>
+
+      <TextBlock Grid.Row="12" Grid.Column="0" Text="Nekoray" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBox Grid.Row="12" Grid.Column="1" Classes="glass-input" Text="{Binding NekorayPath}" Margin="0,0,8,0" />
+      <Button Grid.Row="12" Grid.Column="2" Classes="glass-btn" Padding="8,6" Click="OnBrowseNekorayClick">
+        <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+      </Button>
+
+      <TextBlock Grid.Row="14" Grid.Column="0" Text="Hysteria 2" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBox Grid.Row="14" Grid.Column="1" Classes="glass-input" Text="{Binding HysteriaPath}" Margin="0,0,8,0" />
+      <Button Grid.Row="14" Grid.Column="2" Classes="glass-btn" Padding="8,6" Click="OnBrowseHysteriaClick">
+        <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+      </Button>
+    </Grid>
+
+    <Button Content="Мастер настройки" Classes="glass-btn" Command="{Binding OpenSetupCommand}" />
+    <Border CornerRadius="12" Background="{StaticResource GlassInputBrush}" Padding="12">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Обновления ORBIT" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Updates.AppUpdateStatus}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" />
+        <CheckBox Content="Предварительные версии (RC)" IsChecked="{Binding Updates.IncludePrereleaseUpdates}" FontSize="12" IsEnabled="{Binding !Updates.IsUpdatingApp}" />
+        <CheckBox Content="Проверять в фоне раз в сутки" IsChecked="{Binding Updates.CheckAppUpdatesAutomatically}" FontSize="12" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="glass-btn" Content="Проверить" Command="{Binding Updates.CheckAppUpdatesCommand}" />
+          <Button Classes="glass-btn glass-accent" Content="Обновить ORBIT" Command="{Binding Updates.ApplySelfUpdateCommand}" IsVisible="{Binding Updates.HasAppUpdate}" />
+          <Button Classes="glass-btn" Content="Отменить загрузку" Command="{Binding Updates.CancelAppUpdateCommand}" IsVisible="{Binding Updates.IsDownloadingAppUpdate}" />
+        </StackPanel>
+        <TextBlock Text="Ваша версия Zapret, стратегия и настройки VPN сохраняются." FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Behavior Switches -->
+    <StackPanel Spacing="6" Margin="0,2,0,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="Запускать с Windows" VerticalAlignment="Center" FontSize="12.5" />
+        <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoStart}" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="Запускать только в сферу (без окна)" VerticalAlignment="Center" FontSize="12.5" />
+        <ToggleSwitch Grid.Column="1" IsChecked="{Binding StartMinimized}" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="Анимация вращения орбитальной сферы" VerticalAlignment="Center" FontSize="12.5" />
+        <ToggleSwitch Grid.Column="1" IsChecked="{Binding AnimateOrbitalSphere}" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="Автоподключение и скрытие VPN" VerticalAlignment="Center" FontSize="12.5" />
+        <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoConnectHapp}" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="Полный VPN (TUN) для v2rayN" VerticalAlignment="Center" FontSize="12.5" />
+        <ToggleSwitch Grid.Column="1" IsChecked="{Binding V2rayNEnableTun}" />
+      </Grid>
+    </StackPanel>
+
+    <Border Height="1" Background="#16FFFFFF" Margin="0,2" />
+
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding ShowSavedBadge}">
+        <PathIcon Data="{StaticResource IconCheck}" Width="13" Height="13" Foreground="{StaticResource VpnAccentBrush}" />
+        <TextBlock Text="Сохранено" FontSize="12" Foreground="{StaticResource VpnAccentBrush}" />
+      </StackPanel>
+
+      <Button Grid.Column="2" Content="Автопоиск" Classes="glass-btn" Margin="0,0,8,0" Command="{Binding AutoDetectWizardCommand}" />
+      <Button Grid.Column="3" Content="Выйти из ORBIT" Classes="glass-btn" Command="{Binding ExitApplicationCommand}" />
+    </Grid>
+
+  </StackPanel>
+</UserControl>
