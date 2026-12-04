@@ -250,17 +250,41 @@
         <TranslateTransform Y="0" />
       </Border.RenderTransform>
 
-      <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
-      <Grid>
-        <!-- DRAWER 0: КОМПОНЕНТЫ (06) -->
-        <StackPanel Spacing="10" IsVisible="{Binding IsDrawerComponents}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
+      <Grid RowDefinitions="Auto,*" MaxHeight="260">
+        <!-- Keep the close button outside the scroll viewport and its expanding scrollbar. -->
+        <Grid x:Name="DrawerHeader" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+          <Grid Margin="0,0,10,0">
+          <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsDrawerComponents}">
             <PathIcon Grid.Column="0" Data="{StaticResource IconCube}" Width="15" Height="15" Foreground="{StaticResource ZapretAccentBrush}" Margin="0,0,8,0" />
             <TextBlock Grid.Column="1" Text="Компоненты" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Button Grid.Column="2" Classes="orbit-chrome" Command="{Binding CloseDrawerCommand}">
-              <PathIcon Data="{StaticResource IconClose}" Width="10" Height="10" Foreground="{StaticResource TextSecondaryBrush}" />
-            </Button>
           </Grid>
+          <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsDrawerHotkeys}">
+            <PathIcon Grid.Column="0" Data="{StaticResource IconKeyboard}" Width="15" Height="15" Foreground="{StaticResource ZapretAccentBrush}" Margin="0,0,8,0" />
+            <TextBlock Grid.Column="1" Text="Горячие клавиши" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsDrawerDiagnostics}">
+            <PathIcon Grid.Column="0" Data="{StaticResource IconActivity}" Width="15" Height="15" Foreground="{StaticResource ZapretAccentBrush}" Margin="0,0,8,0" />
+            <TextBlock Grid.Column="1" Text="Диагностика" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsDrawerSettings}">
+            <PathIcon Grid.Column="0" Data="{StaticResource IconGear}" Width="15" Height="15" Foreground="{StaticResource ZapretAccentBrush}" Margin="0,0,8,0" />
+            <TextBlock Grid.Column="1" Text="Настройки" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsDrawerHybrid}">
+            <PathIcon Grid.Column="0" Data="{StaticResource IconLayers}" Width="15" Height="15" Foreground="{StaticResource HybridAccentBrush}" Margin="0,0,8,0" />
+            <TextBlock Grid.Column="1" Text="Гибрид и перфичи (Zapret + Proxy)" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </Grid>
+          </Grid>
+          <Button x:Name="DrawerCloseButton" Grid.Column="1" Classes="orbit-chrome"
+                  Command="{Binding CloseDrawerCommand}" ToolTip.Tip="Закрыть раздел">
+            <PathIcon Data="{StaticResource IconClose}" Width="10" Height="10" Foreground="{StaticResource TextSecondaryBrush}" />
+          </Button>
+        </Grid>
+      <ScrollViewer x:Name="DrawerScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <Grid x:Name="DrawerContent">
+        <!-- DRAWER 0: КОМПОНЕНТЫ (06) -->
+        <StackPanel Spacing="10" IsVisible="{Binding IsDrawerComponents}">
+
 
           <!-- Zapret row -->
           <Grid ColumnDefinitions="24,110,*,Auto">
@@ -392,13 +416,7 @@
 
         <!-- DRAWER 1: ГОРЯЧИЕ КЛАВИШИ (07) -->
         <StackPanel Spacing="10" IsVisible="{Binding IsDrawerHotkeys}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <PathIcon Grid.Column="0" Data="{StaticResource IconKeyboard}" Width="15" Height="15" Foreground="{StaticResource ZapretAccentBrush}" Margin="0,0,8,0" />
-            <TextBlock Grid.Column="1" Text="Горячие клавиши" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Button Grid.Column="2" Classes="orbit-chrome" Command="{Binding CloseDrawerCommand}">
-              <PathIcon Data="{StaticResource IconClose}" Width="10" Height="10" Foreground="{StaticResource TextSecondaryBrush}" />
-            </Button>
-          </Grid>
+
 
           <!-- Keycap Rows (click any row box and press chord to capture!) -->
           <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
@@ -432,13 +450,7 @@
 
         <!-- DRAWER 2: ДИАГНОСТИКА (08) -->
         <StackPanel Spacing="10" IsVisible="{Binding IsDrawerDiagnostics}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <PathIcon Grid.Column="0" Data="{StaticResource IconActivity}" Width="15" Height="15" Foreground="{StaticResource ZapretAccentBrush}" Margin="0,0,8,0" />
-            <TextBlock Grid.Column="1" Text="Диагностика" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Button Grid.Column="2" Classes="orbit-chrome" Command="{Binding CloseDrawerCommand}">
-              <PathIcon Data="{StaticResource IconClose}" Width="10" Height="10" Foreground="{StaticResource TextSecondaryBrush}" />
-            </Button>
-          </Grid>
+
 
           <!-- Endpoint Tiles Row -->
           <ItemsControl ItemsSource="{Binding DiagnosticTiles}">
@@ -524,13 +536,7 @@
 
         <!-- DRAWER 3: НАСТРОЙКИ (05) -->
         <StackPanel Spacing="10" IsVisible="{Binding IsDrawerSettings}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <PathIcon Grid.Column="0" Data="{StaticResource IconGear}" Width="15" Height="15" Foreground="{StaticResource ZapretAccentBrush}" Margin="0,0,8,0" />
-            <TextBlock Grid.Column="1" Text="Настройки" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Button Grid.Column="2" Classes="orbit-chrome" Command="{Binding CloseDrawerCommand}">
-              <PathIcon Data="{StaticResource IconClose}" Width="10" Height="10" Foreground="{StaticResource TextSecondaryBrush}" />
-            </Button>
-          </Grid>
+
 
           <!-- Paths & Active VPN Client -->
           <Grid ColumnDefinitions="110,*,Auto" RowDefinitions="Auto,8,Auto,8,Auto,8,Auto,8,Auto,8,Auto,8,Auto,8,Auto">
@@ -645,13 +651,7 @@
 
         <!-- DRAWER 4: ГИБРИД И ПЕРФИЧИ -->
         <StackPanel x:Name="HybridDrawer" Spacing="10" IsVisible="{Binding IsDrawerHybrid}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <PathIcon Grid.Column="0" Data="{StaticResource IconLayers}" Width="15" Height="15" Foreground="{StaticResource HybridAccentBrush}" Margin="0,0,8,0" />
-            <TextBlock Grid.Column="1" Text="Гибрид и перфичи (Zapret + Proxy)" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
-            <Button Grid.Column="2" Classes="orbit-chrome" Command="{Binding CloseDrawerCommand}">
-              <PathIcon Data="{StaticResource IconClose}" Width="10" Height="10" Foreground="{StaticResource TextSecondaryBrush}" />
-            </Button>
-          </Grid>
+
 
           <Border CornerRadius="8" Padding="10,7" Background="{StaticResource GlassInputBrush}">
             <TextBlock x:Name="HybridStatusText" Text="{Binding HybridStatusSummary}" FontSize="11.5"
@@ -725,6 +725,7 @@
         </StackPanel>
       </Grid>
       </ScrollViewer>
+      </Grid>
     </Border>
   </StackPanel>
 </Window>
