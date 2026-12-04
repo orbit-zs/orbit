@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using Avalonia;
@@ -93,8 +94,22 @@ internal static class Program
             return 0;
         }
 
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
-        return 0;
+        try
+        {
+            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            return 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A temporarily unreadable profile must not be replaced with defaults.
+            if (OperatingSystem.IsWindows())
+            {
+                _ = MessageBoxW(IntPtr.Zero, "Не удалось прочитать или сохранить файлы ORBIT. " +
+                    "Закройте программы, блокирующие папку профиля, и запустите ORBIT снова.\n\n" + ex.Message,
+                    "ORBIT: ошибка доступа к файлам", 0x10);
+            }
+            return 1;
+        }
     }
 
     public static AppBuilder BuildAvaloniaApp() =>
@@ -102,4 +117,8 @@ internal static class Program
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace();
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int MessageBoxW(IntPtr owner, string text, string caption, uint flags);
 }

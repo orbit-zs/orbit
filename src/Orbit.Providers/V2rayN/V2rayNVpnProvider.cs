@@ -611,7 +611,8 @@ public sealed class V2rayNVpnProvider : IVpnProvider, IProxyCapableVpnProvider
         try
         {
             JsonNode? root = JsonNode.Parse(File.ReadAllText(guiConfigPath, Encoding.UTF8));
-            return root?["TunModeItem"]?["EnableTun"]?.GetValue<bool>() == true;
+            if (root is not JsonObject obj || obj[FindProperty(obj, "TunModeItem")] is not JsonObject tun) { return false; }
+            return tun[FindProperty(tun, "EnableTun")]?.GetValue<bool>() == true;
         }
         catch
         {
@@ -638,21 +639,29 @@ public sealed class V2rayNVpnProvider : IVpnProvider, IProxyCapableVpnProvider
                 return false;
             }
 
-            if (rootObj["TunModeItem"] is not JsonObject tunObj)
+            string section = FindProperty(rootObj, "TunModeItem");
+            if (rootObj[section] is not JsonObject tunObj)
             {
                 tunObj = new JsonObject();
-                rootObj["TunModeItem"] = tunObj;
+                rootObj[section] = tunObj;
             }
 
-            bool current = tunObj["EnableTun"]?.GetValue<bool>() == true;
+            string flag = FindProperty(tunObj, "EnableTun");
+            bool current = tunObj[flag]?.GetValue<bool>() == true;
             if (current == enabled)
             {
                 return false;
             }
 
-            tunObj["EnableTun"] = enabled;
+            tunObj[flag] = enabled;
             string updated = rootObj.ToJsonString(IndentedJsonOptions);
-            File.WriteAllText(guiConfigPath, updated, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            string temporary = guiConfigPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temporary, updated, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+                File.Move(temporary, guiConfigPath, overwrite: true);
+            }
+            finally { if (File.Exists(temporary)) { File.Delete(temporary); } }
             logger?.Info("v2rayN", $"Updated guiNConfig.json TunModeItem.EnableTun = {enabled.ToString().ToLowerInvariant()}.");
             return true;
         }
@@ -662,6 +671,9 @@ public sealed class V2rayNVpnProvider : IVpnProvider, IProxyCapableVpnProvider
             return false;
         }
     }
+
+    private static string FindProperty(JsonObject obj, string name) =>
+        obj.Select(p => p.Key).LastOrDefault(key => key.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? name;
 
     private static bool HasRunningProcess(string name)
     {

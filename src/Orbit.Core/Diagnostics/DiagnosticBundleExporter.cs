@@ -2,7 +2,6 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.Json;
 using Orbit.Core.Configuration;
 using Orbit.Core.Domain;
 
@@ -40,20 +39,20 @@ public static class DiagnosticBundleExporter
 
         using ZipArchive zip = ZipFile.Open(outputZipPath, ZipArchiveMode.Create);
 
-        WriteTextEntry(zip, "summary.txt", BuildSummary(appVersion, executionMode, conflictReport, connectivityResult, availableStrategies));
+        WriteTextEntry(zip, "summary.txt", DiagnosticRedactor.Text(BuildSummary(appVersion, executionMode, conflictReport, connectivityResult, availableStrategies)));
 
-        string settingsJson = JsonSerializer.Serialize(settings, SettingsStore.JsonOptions);
+        string settingsJson = DiagnosticRedactor.Json(settings);
         WriteTextEntry(zip, "settings.json", settingsJson);
 
         if (conflictReport is not null)
         {
-            string conflictJson = JsonSerializer.Serialize(conflictReport, SettingsStore.JsonOptions);
+            string conflictJson = DiagnosticRedactor.Json(conflictReport);
             WriteTextEntry(zip, "conflicts.json", conflictJson);
         }
 
         if (connectivityResult is not null)
         {
-            string connJson = JsonSerializer.Serialize(connectivityResult, SettingsStore.JsonOptions);
+            string connJson = DiagnosticRedactor.Json(connectivityResult);
             WriteTextEntry(zip, "connectivity.json", connJson);
         }
 
@@ -70,9 +69,8 @@ public static class DiagnosticBundleExporter
                 string fileName = Path.GetFileName(logPath);
                 string entryName = $"logs/{fileIndex++:D2}_{fileName}";
                 using FileStream fs = new(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                ZipArchiveEntry entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
-                using Stream es = entry.Open();
-                fs.CopyTo(es);
+                using StreamReader reader = new(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+                WriteTextEntry(zip, entryName, DiagnosticRedactor.Text(reader.ReadToEnd()));
             }
             catch
             {

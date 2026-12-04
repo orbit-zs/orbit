@@ -120,9 +120,11 @@ public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
 
             _logger.Info("Hybrid", $"Hybrid routing active: {StatusText}, domains={HybridDomainCatalog.BuildEffectiveProxyDomains(hybrid).Count}");
         }
-        catch
+        catch (Exception startFailure)
         {
-            await DisableAsync(CancellationToken.None);
+            try { await DisableAsync(CancellationToken.None); }
+            catch (Exception cleanupFailure)
+            { throw new AggregateException("Не удалось запустить гибрид и завершить очистку. Проверьте состояние прокси-клиента.", startFailure, cleanupFailure); }
             throw;
         }
     }
@@ -146,15 +148,9 @@ public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
 
         if (_startedProxyProvider)
         {
+            // Retain ownership on failure so a subsequent disable/rollback can retry.
+            await _proxyProvider.StopProxyOnlyAsync(CancellationToken.None);
             _startedProxyProvider = false;
-            try
-            {
-                await _proxyProvider.StopProxyOnlyAsync(CancellationToken.None);
-            }
-            catch (Exception ex)
-            {
-                _logger.Warn("Hybrid", $"Error stopping proxy provider cleanly: {ex.Message}");
-            }
         }
 
         ActiveEndpoint = null;
@@ -220,7 +216,7 @@ public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
             return false;
         }
 
-        string proxyUri = $"socks5://{ep.Host}:{ep.SocksPort}";
+        string proxyUri = "socks5://" + ep.FormatAddress(ep.SocksPort);
         ProcessStartInfo psi = new()
         {
             FileName = executablePath,
@@ -229,8 +225,8 @@ public sealed class HybridRoutingService : IHybridRoutingProvider, IDisposable
             UseShellExecute = false
         };
         psi.Environment["ALL_PROXY"] = proxyUri;
-        psi.Environment["HTTP_PROXY"] = ep.HttpPort is int hp ? $"http://{ep.Host}:{hp}" : proxyUri;
-        psi.Environment["HTTPS_PROXY"] = ep.HttpPort is int hp2 ? $"http://{ep.Host}:{hp2}" : proxyUri;
+        psi.Environment["HTTP_PROXY"] = ep.HttpPort is int hp ? "http://" + ep.FormatAddress(hp) : proxyUri;
+        psi.Environment["HTTPS_PROXY"] = ep.HttpPort is int hp2 ? "http://" + ep.FormatAddress(hp2) : proxyUri;
         Process.Start(psi);
         return true;
     }

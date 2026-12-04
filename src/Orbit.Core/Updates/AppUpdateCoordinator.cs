@@ -27,7 +27,9 @@ public static class AppUpdateCoordinator
     public static async Task<AppUpdateResult> RunAsync(AppUpdatePlan plan, IAppUpdatePlatform platform, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(platform);
         string? backup = null;
+        bool installerStarted = false;
         AppUpdateResult result;
         try
         {
@@ -49,42 +51,72 @@ public static class AppUpdateCoordinator
                 if (File.Exists(source)) { File.Copy(source, Path.Combine(backup, name)); }
             }
             await File.WriteAllTextAsync(Path.Combine(backup, "update-plan.json"), JsonSerializer.Serialize(plan, JsonOptions), ct);
+            installerStarted = true;
             int code = await platform.InstallAsync(plan, Path.Combine(Path.GetDirectoryName(plan.InstallerPath)!, "setup.log"), ct);
-            if (code == 0) { result = new(true, false, "ORBIT обновлён. Настройки и выбранная сборка Zapret сохранены.", backup); }
-            else
-            {
-                bool previousFilesPresent = true;
-                foreach (string name in ApplicationFiles)
-                {
-                    string saved = Path.Combine(backup, name);
-                    string installed = Path.Combine(target, name);
-                    if (!File.Exists(saved)) { continue; }
-                    bool matches = File.Exists(installed) && SelfUpdater.VerifySha256Hex(
-                        await SelfUpdater.ComputeFileSha256HexAsync(saved, CancellationToken.None), await SelfUpdater.ComputeFileSha256HexAsync(installed, CancellationToken.None));
-                    if (!matches)
-                    {
-                        try { await RestoreFileAsync(saved, installed); }
-                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { previousFilesPresent = false; }
-                    }
-                }
-                string state = previousFilesPresent ? "Предыдущие файлы программы сохранены или восстановлены." : "Проверьте установку; резервная копия: " + backup;
-                result = new(false, false, $"Обновление не завершено (код {code}). {state} Настройки сохранены. Журнал: {Path.Combine(Path.GetDirectoryName(plan.InstallerPath)!, "setup.log")}", backup);
-            }
+            if (code != 0) { throw new IOException($"Обновление не завершено (код {code})."); }
+            if (!File.Exists(Path.Combine(target, ApplicationFiles[0])) || !File.Exists(Path.Combine(target, ApplicationFiles[1])))
+            { throw new IOException("Установщик завершился, но файлы ORBIT отсутствуют."); }
+            result = new(true, false, "ORBIT обновлён. Настройки и выбранная сборка Zapret сохранены.", backup);
         }
-        catch (OperationCanceledException) { result = new(false, true, "Обновление отменено. Текущая версия и настройки сохранены.", backup); }
-        catch (Exception ex) { result = new(false, false, "Не удалось обновить ORBIT: " + ex.Message, backup); }
-        string resultPath = Path.Combine(Path.GetDirectoryName(plan.InstallerPath)!, "update-result.json");
+        catch (Exception ex)
+        {
+            string recovery = installerStarted && backup is not null
+                ? await RestoreApplicationAsync(plan.InstallDirectory, backup) : "Текущая версия не изменена.";
+            string failure = ex is OperationCanceledException ? "Обновление отменено." : "Не удалось обновить ORBIT: " + ex.Message;
+            result = new(false, ex is OperationCanceledException, failure + " " + recovery + " Настройки сохранены.", backup);
+        }
+        result = await SaveResultAsync(plan, result);
         try
         {
-            string json = JsonSerializer.Serialize(result, JsonOptions);
-            await File.WriteAllTextAsync(resultPath, json, CancellationToken.None);
-            string results = Path.Combine(plan.DataDirectory, "updates");
-            Directory.CreateDirectory(results);
-            await File.WriteAllTextAsync(Path.Combine(results, "last-result.json"), json, CancellationToken.None);
-        }
-        finally
-        {
             if (!platform.IsProcessRunning(plan.OriginalProcessId)) { platform.Relaunch(plan); }
+        }
+        catch (Exception ex)
+        {
+            result = result with { Message = result.Message + " Не удалось автоматически запустить ORBIT: " + ex.Message };
+            result = await SaveResultAsync(plan, result);
+        }
+        return result;
+    }
+
+    private static async Task<string> RestoreApplicationAsync(string target, string backup)
+    {
+        bool complete = true;
+        foreach (string name in ApplicationFiles)
+        {
+            string saved = Path.Combine(backup, name);
+            string installed = Path.Combine(target, name);
+            try
+            {
+                // Remove only an application file introduced by the failed update, e.g. a broken
+                // canonical EXE beside a previously installed legacy EXE that relaunch would prefer.
+                if (!File.Exists(saved)) { File.Delete(installed); continue; }
+                bool unchanged = false;
+                try
+                {
+                    unchanged = File.Exists(installed) && SelfUpdater.VerifySha256Hex(
+                        await SelfUpdater.ComputeFileSha256HexAsync(saved), await SelfUpdater.ComputeFileSha256HexAsync(installed));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                if (!unchanged) { await RestoreFileAsync(saved, installed); }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { complete = false; }
+        }
+        return complete ? "Предыдущие файлы программы сохранены или восстановлены." : "Проверьте установку; резервная копия: " + backup;
+    }
+
+    private static async Task<AppUpdateResult> SaveResultAsync(AppUpdatePlan plan, AppUpdateResult result)
+    {
+        string[] paths = [Path.Combine(Path.GetDirectoryName(plan.InstallerPath)!, "update-result.json"),
+            Path.Combine(plan.DataDirectory, "updates", "last-result.json")];
+        foreach (string path in paths)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                await File.WriteAllTextAsync(path, JsonSerializer.Serialize(result, JsonOptions), CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { result = result with { Message = result.Message + $" Не удалось сохранить отчёт {Path.GetFileName(path)}: {ex.Message}" }; }
         }
         return result;
     }
