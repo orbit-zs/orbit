@@ -40,6 +40,7 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.14393
 PrivilegesRequired=admin
 Uninstallable=ShouldCreateUninstaller
 CreateUninstallRegKey=ShouldCreateUninstaller

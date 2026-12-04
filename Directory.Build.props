@@ -18,13 +18,15 @@
     <WarningLevel>9999</WarningLevel>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
 
     <!-- Deterministic, reproducible builds -->
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
 
-    <!-- Allow building net8.0-windows targets on Linux/macOS CI and dev environments -->
+    <!-- Allow building net10.0-windows targets on Linux/macOS CI and dev environments -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
 </Project>

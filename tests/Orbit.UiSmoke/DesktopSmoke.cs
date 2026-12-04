@@ -13,7 +13,8 @@ internal static class DesktopSmoke
 
     public static async Task RunAsync(string executable, string workDirectory)
     {
-        if (Environment.GetEnvironmentVariable("CI") != "true" || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true")
+        if (Environment.GetEnvironmentVariable("CI") != "true" || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true"
+            || Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted")
         { throw new InvalidOperationException("Desktop input tests are permitted only on an isolated GitHub Actions runner."); }
         string profile = Path.GetFullPath(Path.Combine(workDirectory, "profile"));
         Directory.CreateDirectory(profile);
@@ -44,6 +45,10 @@ internal static class DesktopSmoke
         try
         {
             await WaitAsync(() => Windows(process.Id).Any(IsSphere), "sphere appears at startup");
+            ProcessModule runtime = process.Modules.Cast<ProcessModule>()
+                .First(module => module.ModuleName.Equals("coreclr.dll", StringComparison.OrdinalIgnoreCase));
+            Require(runtime.FileVersionInfo.FileMajorPart == 10, "Packaged application did not include the expected .NET 10 runtime.");
+            Console.WriteLine("PASS: actual packaged application runs with its embedded .NET 10 runtime.");
             NativeWindow sphere = Windows(process.Id).Single(IsSphere);
             Move(100, 100); Mouse(0x0002, 0x0004);
             Focus(canary);
