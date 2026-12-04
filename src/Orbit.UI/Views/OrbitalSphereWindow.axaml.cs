@@ -44,6 +44,7 @@ public sealed partial class OrbitalSphereWindow : Window
     public OrbitalSphereWindow()
     {
         InitializeComponent();
+        FloatingWindowLayer.Attach(this);
         LoadPortraits();
 
         _rippleScale = new ScaleTransform(1, 1);

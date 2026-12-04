@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Orbit.UI.Services;
 using Orbit.UI.ViewModels;
 
 namespace Orbit.UI.Views;
@@ -23,12 +24,26 @@ public sealed partial class MainWindow : Window
     private readonly TranslateTransform _dockTranslate;
     private readonly TranslateTransform _drawerTranslate;
     private bool _allowRealClose;
+    private readonly ScaleTransform _panelScale = new(1, 1);
+    private readonly TranslateTransform _panelTranslate = new(0, 0);
+    private int _morphRevision;
+    public bool IsCollapsing { get; private set; }
 
     public event Action? HideToTrayRequested;
 
     public MainWindow()
     {
         InitializeComponent();
+        FloatingWindowLayer.Attach(this);
+        PanelRoot.RenderTransformOrigin = new RelativePoint(1, 0.7, RelativeUnit.Relative);
+        PanelRoot.RenderTransform = new TransformGroup { Children = [_panelScale, _panelTranslate] };
+        PanelRoot.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new CubicEaseOut() }];
+        _panelScale.Transitions =
+        [
+            new DoubleTransition { Property = ScaleTransform.ScaleXProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new CubicEaseOut() },
+            new DoubleTransition { Property = ScaleTransform.ScaleYProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new CubicEaseOut() }
+        ];
+        _panelTranslate.Transitions = [new DoubleTransition { Property = TranslateTransform.YProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new CubicEaseOut() }];
 
         _capsuleScale = new ScaleTransform(1, 1);
         _capsuleTranslate = new TranslateTransform(0, 0);
@@ -38,40 +53,11 @@ public sealed partial class MainWindow : Window
             Children = [_capsuleScale, _capsuleTranslate]
         };
 
-        _capsuleScale.Transitions =
-        [
-            new DoubleTransition { Property = ScaleTransform.ScaleXProperty, Duration = TimeSpan.FromMilliseconds(400), Easing = new BackEaseOut() }
-        ];
-        _capsuleTranslate.Transitions =
-        [
-            new DoubleTransition { Property = TranslateTransform.XProperty, Duration = TimeSpan.FromMilliseconds(380), Easing = new CubicEaseOut() }
-        ];
-        GlassCapsule.Transitions =
-        [
-            new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(280), Easing = new CubicEaseOut() }
-        ];
-
         _mascotTranslate = new TranslateTransform(0, 0);
         MascotHost.RenderTransform = _mascotTranslate;
-        _mascotTranslate.Transitions =
-        [
-            new DoubleTransition { Property = TranslateTransform.YProperty, Duration = TimeSpan.FromMilliseconds(420), Easing = new CubicEaseOut() }
-        ];
-        MascotHost.Transitions =
-        [
-            new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(340), Easing = new CubicEaseOut() }
-        ];
-
         _dockTranslate = new TranslateTransform(0, 0);
         DockIsland.RenderTransform = _dockTranslate;
-        _dockTranslate.Transitions =
-        [
-            new DoubleTransition { Property = TranslateTransform.YProperty, Duration = TimeSpan.FromMilliseconds(360), Easing = new CubicEaseOut() }
-        ];
-        DockIsland.Transitions =
-        [
-            new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(300), Easing = new CubicEaseOut() }
-        ];
+        ConfigureRevealTransitions();
 
         _drawerTranslate = new TranslateTransform(0, 0);
         DrawerCard.RenderTransform = _drawerTranslate;
@@ -84,21 +70,55 @@ public sealed partial class MainWindow : Window
             new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(200), Easing = new CubicEaseOut() }
         ];
 
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty && !IsVisible) { CancelMorph(); IsCollapsing = false; }
+        };
+        Closed += (_, _) => CancelMorph();
+
         Opened += (_, _) =>
         {
-            if (OperatingSystem.IsWindows())
-            {
-                DisableWin11Border();
-            }
+            if (OperatingSystem.IsWindows()) { DisableWin11Border(); }
         };
-
         KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape)
-            {
-                _viewModel?.CollapseToSphereCommand.Execute(null);
-            }
+            if (e.Key == Key.Escape) { _viewModel?.CollapseToSphereCommand.Execute(null); }
         };
+    }
+
+    private void ConfigureRevealTransitions()
+    {
+        _capsuleScale.Transitions =
+        [
+            new DoubleTransition { Property = ScaleTransform.ScaleXProperty, Duration = TimeSpan.FromMilliseconds(460), Easing = new CubicEaseOut() }
+        ];
+        _capsuleTranslate.Transitions =
+        [
+            new DoubleTransition { Property = TranslateTransform.XProperty, Duration = TimeSpan.FromMilliseconds(440), Easing = new CubicEaseOut() }
+        ];
+        GlassCapsule.Transitions =
+        [
+            new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(320), Easing = new CubicEaseOut() }
+        ];
+
+        _mascotTranslate.Transitions =
+        [
+            new DoubleTransition { Property = TranslateTransform.YProperty, Duration = TimeSpan.FromMilliseconds(460), Easing = new CubicEaseOut() }
+        ];
+        MascotHost.Transitions =
+        [
+            new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(340), Easing = new CubicEaseOut() }
+        ];
+
+        _dockTranslate.Transitions =
+        [
+            new DoubleTransition { Property = TranslateTransform.YProperty, Duration = TimeSpan.FromMilliseconds(400), Easing = new CubicEaseOut() }
+        ];
+        DockIsland.Transitions =
+        [
+            new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(300), Easing = new CubicEaseOut() }
+        ];
+
     }
 
     [SupportedOSPlatform("windows")]
@@ -140,64 +160,78 @@ public sealed partial class MainWindow : Window
 
     public void ShowWithMorphReveal(PixelPoint? anchorSpherePos = null, bool activate = true)
     {
-        // Hover previews must be visible above the foreground app without taking keyboard focus.
+        bool fresh = !IsVisible;
+        bool resume = IsCollapsing;
+        CancelMorph();
+        int revision = _morphRevision;
+        IsCollapsing = false;
         ShowActivated = activate;
-        Topmost = !activate;
-        // Prepare 3-step cascading morph start state
-        GlassCapsule.Opacity = 0;
-        _capsuleScale.ScaleX = 0.42;
-        _capsuleTranslate.X = -48;
-
-        MascotHost.Opacity = 0;
-        _mascotTranslate.Y = 30;
-
-        DockIsland.Opacity = 0;
-        _dockTranslate.Y = -14;
-
-        if (!IsVisible)
+        Topmost = true;
+        if (fresh)
         {
+            // Set the first frame without animating from the previous hidden window's values.
+            Animatable[] targets = [PanelRoot, _panelScale, _panelTranslate, GlassCapsule, _capsuleScale,
+                _capsuleTranslate, MascotHost, _mascotTranslate, DockIsland, _dockTranslate];
+            var transitions = targets.Select(target => (Target: target, Saved: target.Transitions)).ToArray();
+            foreach (var item in transitions) { item.Target.Transitions = null; }
+            PanelRoot.Opacity = 0;
+            _panelScale.ScaleX = _panelScale.ScaleY = 0.97;
+            _panelTranslate.Y = 8;
+            GlassCapsule.Opacity = 0;
+            _capsuleScale.ScaleX = 0.42;
+            _capsuleTranslate.X = -48;
+            MascotHost.Opacity = 0;
+            _mascotTranslate.Y = 30;
+            DockIsland.Opacity = 0;
+            _dockTranslate.Y = -14;
+            foreach (var item in transitions) { item.Target.Transitions = item.Saved; }
             Show();
         }
-
-        if (anchorSpherePos.HasValue)
-        {
-            PositionNearSphere(anchorSpherePos.Value);
-        }
-
+        if (anchorSpherePos.HasValue && (fresh || resume)) { PositionNearSphere(anchorSpherePos.Value); }
         if (WindowState == WindowState.Minimized)
         {
             WindowState = WindowState.Normal;
         }
-
         if (activate) { Activate(); }
-
-        // Step 1: Capsule springs open
         Dispatcher.UIThread.Post(() =>
         {
-            GlassCapsule.Opacity = 1;
-            _capsuleScale.ScaleX = 1;
-            _capsuleTranslate.X = 0;
+            if (revision == _morphRevision) { _ = RevealAsync(fresh, revision); }
         }, DispatcherPriority.Render);
-
-        // Step 2: Pop-out mascot rises out of right side (+120ms)
-        _ = Task.Run(async () =>
-        {
-            await Task.Delay(120);
-            Dispatcher.UIThread.Post(() =>
-            {
-                MascotHost.Opacity = 1;
-                _mascotTranslate.Y = 0;
-            });
-
-            // Step 3: Floating dock drops in below capsule (+120ms)
-            await Task.Delay(120);
-            Dispatcher.UIThread.Post(() =>
-            {
-                DockIsland.Opacity = 1;
-                _dockTranslate.Y = 0;
-            });
-        });
     }
+
+    private async Task RevealAsync(bool stagger, int revision)
+    {
+        if (revision != _morphRevision) { return; }
+        PanelRoot.Opacity = 1;
+        _panelScale.ScaleX = _panelScale.ScaleY = 1;
+        _panelTranslate.Y = 0;
+        GlassCapsule.Opacity = 1;
+        _capsuleScale.ScaleX = 1;
+        _capsuleTranslate.X = 0;
+        if (stagger) { await Task.Delay(120); }
+        if (revision != _morphRevision) { return; }
+        MascotHost.Opacity = 1;
+        _mascotTranslate.Y = 0;
+        if (stagger) { await Task.Delay(120); }
+        if (revision != _morphRevision) { return; }
+        DockIsland.Opacity = 1;
+        _dockTranslate.Y = 0;
+    }
+
+    public async Task HideWithMorphAsync()
+    {
+        if (!IsVisible || IsCollapsing) { return; }
+        CancelMorph();
+        int revision = _morphRevision;
+        IsCollapsing = true;
+        PanelRoot.Opacity = 0;
+        _panelScale.ScaleX = _panelScale.ScaleY = 0.97;
+        _panelTranslate.Y = 8;
+        await Task.Delay(230);
+        if (revision == _morphRevision) { Hide(); }
+    }
+
+    private void CancelMorph() => _morphRevision++;
 
     private void PositionNearSphere(PixelPoint sphereTopLeft)
     {
@@ -259,7 +293,8 @@ public sealed partial class MainWindow : Window
         if (!_allowRealClose && e.CloseReason == WindowCloseReason.WindowClosing)
         {
             e.Cancel = true;
-            Hide();
+            if (_viewModel is not null) { _viewModel.CollapseToSphereCommand.Execute(null); }
+            else { _ = HideWithMorphAsync(); }
             return;
         }
 

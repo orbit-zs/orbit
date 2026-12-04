@@ -18,7 +18,7 @@
         ClipToBounds="False"
         Icon="avares://ORBIT/Assets/app.ico">
 
-  <StackPanel Spacing="12" Margin="24,10,24,28" ClipToBounds="False">
+  <StackPanel x:Name="PanelRoot" Spacing="12" Margin="24,10,24,28" ClipToBounds="False">
 
     <!-- 1. HERO GLASS CAPSULE + POP-OUT MASCOT (top 96px reserved for pop-out hair & headphones) -->
     <Grid x:Name="CapsuleStage" Height="320" ClipToBounds="False">
