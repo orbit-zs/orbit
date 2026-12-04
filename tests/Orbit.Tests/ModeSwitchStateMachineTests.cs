@@ -108,6 +108,43 @@ public sealed class ModeSwitchStateMachineTests
         from target in Enum.GetValues<OperationMode>()
         select new object[] { previous, target };
 
+    [Fact]
+    public async Task HealthReadStartedBeforeASwitchCannotOverwriteTheCompletedMode()
+    {
+        using ModeSwitchStateMachine machine = new(new FakeDpiProvider(), new FakeVpnProvider(), new FakeConflictDetector(), new FakeProbe(), new NullLogger());
+        SwitchStateSnapshot beforePoll = machine.Snapshot;
+        Assert.True((await machine.SwitchAsync(OperationMode.Vpn, DefaultOptions())).Succeeded);
+        Assert.False(machine.TrySyncObservedMode(OperationMode.Off, beforePoll));
+        Assert.Equal(OperationMode.Vpn, machine.Snapshot.CurrentMode);
+    }
+
+    [Fact]
+    public async Task HealthReadDuringASwitchDoesNotChangeTheTargetOrBusyState()
+    {
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        FakeVpnProvider vpn = new() { OnConnect = _ => release.Task };
+        using ModeSwitchStateMachine machine = new(new FakeDpiProvider(), vpn, new FakeConflictDetector(), new FakeProbe(), new NullLogger());
+        Task<SwitchResult> switching = machine.SwitchAsync(OperationMode.Vpn, DefaultOptions());
+        try
+        {
+            SwitchStateSnapshot inFlight = machine.Snapshot;
+            Assert.True(inFlight.IsBusy);
+            Assert.False(machine.TrySyncObservedMode(OperationMode.Off, inFlight));
+            Assert.Equal(OperationMode.Vpn, machine.Snapshot.TargetMode);
+            Assert.True(machine.Snapshot.IsBusy);
+        }
+        finally { release.SetResult(); }
+        Assert.True((await switching).Succeeded);
+    }
+
+    [Fact]
+    public void FreshIdleHealthReadCanDiscoverAnExternallyStartedMode()
+    {
+        using ModeSwitchStateMachine machine = new(new FakeDpiProvider(), new FakeVpnProvider(), new FakeConflictDetector(), new FakeProbe(), new NullLogger());
+        Assert.True(machine.TrySyncObservedMode(OperationMode.Vpn, machine.Snapshot));
+        Assert.Equal(OperationMode.Vpn, machine.Snapshot.CurrentMode);
+    }
+
     [Theory]
     [MemberData(nameof(ModeTransitions))]
     public async Task AllFourModesTransitionWithoutLeavingUnwantedProvidersActive(OperationMode previous, OperationMode target)

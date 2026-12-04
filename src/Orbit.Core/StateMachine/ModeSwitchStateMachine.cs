@@ -63,25 +63,29 @@ public sealed class ModeSwitchStateMachine : IDisposable
         _logger = logger;
     }
 
-    public SwitchStateSnapshot Snapshot => _snapshot;
+    public SwitchStateSnapshot Snapshot => Volatile.Read(ref _snapshot);
 
     public event Action<SwitchStateSnapshot>? StateChanged;
 
     public void SyncObservedMode(OperationMode observedMode)
     {
-        if (_snapshot.IsBusy)
-        {
-            return;
-        }
+        _ = TrySyncObservedMode(observedMode, Snapshot);
+    }
 
-        if (_snapshot.CurrentMode != observedMode)
+    public bool TrySyncObservedMode(OperationMode observedMode, SwitchStateSnapshot expected)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        if (expected.IsBusy || !_gate.Wait(0)) { return false; }
+        try
         {
-            UpdateSnapshot(_snapshot with
+            if (!ReferenceEquals(expected, Snapshot)) { return false; }
+            if (expected.CurrentMode != observedMode)
             {
-                CurrentMode = observedMode,
-                Phase = SwitchPhase.Idle
-            });
+                UpdateSnapshot(expected with { CurrentMode = observedMode, Phase = SwitchPhase.Idle });
+            }
+            return true;
         }
+        finally { _gate.Release(); }
     }
 
     public void CancelCurrentSwitch()
