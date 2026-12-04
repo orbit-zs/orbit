@@ -13,7 +13,8 @@ internal static class DesktopSmoke
 
     public static async Task RunAsync(string executable, string workDirectory)
     {
-        if (Environment.GetEnvironmentVariable("CI") != "true" || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true")
+        if (Environment.GetEnvironmentVariable("CI") != "true" || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true"
+            || Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted")
         { throw new InvalidOperationException("Desktop input tests are permitted only on an isolated GitHub Actions runner."); }
         string profile = Path.GetFullPath(Path.Combine(workDirectory, "profile"));
         Directory.CreateDirectory(profile);
@@ -44,6 +45,18 @@ internal static class DesktopSmoke
         try
         {
             await WaitAsync(() => Windows(process.Id).Any(IsSphere), "sphere appears at startup");
+            // Single-file hosts statically link CoreCLR; they need not load a separate coreclr.dll.
+            string startupLog = Path.Combine(profile, "logs", "app.log");
+            await WaitAsync(() =>
+            {
+                try
+                {
+                    return File.ReadLines(startupLog).Any(line => line.Contains("Runtime=.NET 10.", StringComparison.Ordinal)
+                        && line.Contains($"PID={process.Id};", StringComparison.Ordinal));
+                }
+                catch (IOException) { return false; }
+            }, "packaged process reports its actual .NET 10 runtime");
+            Console.WriteLine("PASS: actual packaged application runs with its embedded .NET 10 runtime.");
             NativeWindow sphere = Windows(process.Id).Single(IsSphere);
             Move(100, 100); Mouse(0x0002, 0x0004);
             Focus(canary);

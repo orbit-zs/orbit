@@ -227,41 +227,29 @@ public sealed class SettingsStore
     {
         Directory.CreateDirectory(_dataDir);
 
-        if (File.Exists(JsonFilePath))
+        try
         {
-            try
-            {
-                string json = File.ReadAllText(JsonFilePath, Encoding.UTF8);
-                AppSettings? loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
-                if (loaded is not null)
-                {
-                    NormalizeAndUpgrade(loaded);
-                    return new SettingsLoadResult(loaded, MigratedFromLegacyIni: false, RecoveredFromCorruption: false, WarningMessage: null);
-                }
-            }
-            catch (Exception ex)
-            {
-                string backupPath = Path.Combine(
-                    _dataDir,
-                    $"settings.corrupt.{DateTime.UtcNow:yyyyMMddHHmmss}.json.bak");
-                try
-                {
-                    File.Copy(JsonFilePath, backupPath, overwrite: true);
-                }
-                catch
-                {
-                    // Best-effort backup
-                }
-
-                _logger?.Warn("Settings", $"Corrupted settings.json backed up to {backupPath}: {ex.Message}", ex);
-                AppSettings fallback = new();
-                Save(fallback);
-                return new SettingsLoadResult(
-                    fallback,
-                    MigratedFromLegacyIni: false,
-                    RecoveredFromCorruption: true,
-                    WarningMessage: $"settings.json was corrupted and reset (backup saved to {Path.GetFileName(backupPath)}).");
-            }
+            string json = File.ReadAllText(JsonFilePath, Encoding.UTF8);
+            AppSettings loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions)
+                ?? throw new JsonException("settings.json must contain a settings object, not null.");
+            NormalizeAndUpgrade(loaded);
+            return new SettingsLoadResult(loaded, MigratedFromLegacyIni: false, RecoveredFromCorruption: false, WarningMessage: null);
+        }
+        catch (FileNotFoundException)
+        {
+            // No JSON profile yet; attempt the legacy migration below.
+        }
+        catch (JsonException ex)
+        {
+            string backupPath = Path.Combine(_dataDir,
+                $"settings.corrupt.{DateTime.UtcNow:yyyyMMddHHmmss}.{Guid.NewGuid():N}.json.bak");
+            // Never overwrite the original unless its exact bytes have been preserved.
+            File.Copy(JsonFilePath, backupPath, overwrite: false);
+            _logger?.Warn("Settings", $"Corrupted settings.json backed up to {backupPath}: {ex.Message}", ex);
+            AppSettings fallback = new();
+            Save(fallback);
+            return new SettingsLoadResult(fallback, MigratedFromLegacyIni: false, RecoveredFromCorruption: true,
+                WarningMessage: $"settings.json was corrupted and reset (backup saved to {Path.GetFileName(backupPath)}).");
         }
 
         // Automatic migration from legacy v1.x settings.ini
@@ -287,7 +275,7 @@ public sealed class SettingsStore
                 _logger?.Info("Settings", "Migrated legacy settings.ini to settings.json (schema v2).");
                 return new SettingsLoadResult(migrated, MigratedFromLegacyIni: true, RecoveredFromCorruption: false, WarningMessage: null);
             }
-            catch (Exception ex)
+            catch (FormatException ex)
             {
                 _logger?.Warn("Settings", $"Failed to migrate settings.ini: {ex.Message}", ex);
             }
@@ -341,7 +329,11 @@ public sealed class SettingsStore
         settings.NekorayPath ??= string.Empty;
         settings.HysteriaPath ??= string.Empty;
         settings.Hotkeys ??= new HotkeySettings();
-        settings.Hotkeys.SwitchHybrid ??= "Ctrl+Alt+H";
+        settings.Hotkeys.SwitchZapret ??= string.Empty;
+        settings.Hotkeys.SwitchHybrid ??= string.Empty;
+        settings.Hotkeys.SwitchVpn ??= string.Empty;
+        settings.Hotkeys.SwitchOff ??= string.Empty;
+        settings.Hotkeys.ToggleWindow ??= string.Empty;
         settings.Hybrid ??= new HybridSettings();
         settings.Hybrid.CustomProxyHost = string.IsNullOrWhiteSpace(settings.Hybrid.CustomProxyHost) ? "127.0.0.1" : settings.Hybrid.CustomProxyHost.Trim();
         if (settings.Hybrid.CustomProxySocksPort <= 0 || settings.Hybrid.CustomProxySocksPort > 65535)
@@ -351,6 +343,10 @@ public sealed class SettingsStore
         settings.Hybrid.CustomProxyDomains ??= [];
         settings.Hybrid.DirectDomains ??= ["localhost", "*.ru", "*.su", "*.rf", "*.xn--p1ai"];
         settings.Hybrid.ProxyAppExecutables ??= [];
+        settings.Hybrid.CustomProxyDomains.RemoveAll(string.IsNullOrWhiteSpace);
+        settings.Hybrid.DirectDomains.RemoveAll(string.IsNullOrWhiteSpace);
+        settings.Hybrid.ProxyAppExecutables.RemoveAll(string.IsNullOrWhiteSpace);
+        if (settings.Hybrid.CustomProxyHttpPort is <= 0 or > 65535) { settings.Hybrid.CustomProxyHttpPort = null; }
         settings.Hybrid.ProxiFyreExePath ??= string.Empty;
         settings.Hybrid.TelegramWsProxyPath ??= string.Empty;
         settings.UpdateCache ??= new Dictionary<string, UpdateCacheEntry>(StringComparer.OrdinalIgnoreCase);

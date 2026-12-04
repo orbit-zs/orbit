@@ -139,8 +139,8 @@ public static class HybridDomainCatalog
 
         IReadOnlyList<string> proxyDomains = BuildEffectiveProxyDomains(settings);
         string proxyDirective = endpoint.HttpPort is int httpPort && httpPort > 0
-            ? $"SOCKS5 {endpoint.Host}:{endpoint.SocksPort}; PROXY {endpoint.Host}:{httpPort}; DIRECT"
-            : $"SOCKS5 {endpoint.Host}:{endpoint.SocksPort}; SOCKS {endpoint.Host}:{endpoint.SocksPort}; DIRECT";
+            ? $"SOCKS5 {endpoint.FormatAddress(endpoint.SocksPort)}; PROXY {endpoint.FormatAddress(httpPort)}; DIRECT"
+            : $"SOCKS5 {endpoint.FormatAddress(endpoint.SocksPort)}; SOCKS {endpoint.FormatAddress(endpoint.SocksPort)}; DIRECT";
 
         StringBuilder sb = new();
         sb.AppendLine("// ORBIT Hybrid PAC (generated dynamically)");
@@ -218,7 +218,7 @@ public static class HybridDomainCatalog
                 new
                 {
                     appNames,
-                    socks5ProxyEndpoint = $"{endpoint.Host}:{endpoint.SocksPort}",
+                    socks5ProxyEndpoint = endpoint.FormatAddress(endpoint.SocksPort),
                     supportedProtocols = new[] { "TCP", "UDP" }
                 }
             }

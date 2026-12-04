@@ -376,6 +376,83 @@ public sealed class AppUpdateTests
         Assert.True(SelfUpdater.IsOfficialInstaller(release));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InstallerExceptionOrCancellationAfterPartialWriteRestoresThePreviousFiles(bool cancel)
+    {
+        string work = NewWork();
+        try
+        {
+            AppUpdatePlan plan = await CreatePlanAsync(work, true);
+            Platform platform = new()
+            {
+                ParentAlive = false,
+                OnInstall = async p =>
+                {
+                    await File.WriteAllTextAsync(Path.Combine(p.InstallDirectory, "ORBIT.exe"), "broken update");
+                    File.Delete(Path.Combine(p.InstallDirectory, "ORBIT.Service.exe"));
+                    if (cancel) { throw new OperationCanceledException(); }
+                    throw new IOException("Installer failed after replacing a file");
+                }
+            };
+            AppUpdateResult result = await AppUpdateCoordinator.RunAsync(plan, platform);
+            Assert.False(result.Succeeded);
+            Assert.Equal(cancel, result.Cancelled);
+            Assert.True(platform.Relaunched);
+            Assert.Equal("old exe", await File.ReadAllTextAsync(Path.Combine(plan.InstallDirectory, "ORBIT.exe")));
+            Assert.Equal("old service", await File.ReadAllTextAsync(Path.Combine(plan.InstallDirectory, "ORBIT.Service.exe")));
+            Assert.Equal("custom strategy", await File.ReadAllTextAsync(Path.Combine(plan.InstallDirectory, "custom.bat")));
+        }
+        finally { Directory.Delete(work, true); }
+    }
+
+    [Fact]
+    public async Task FailedLegacyUpgradeRemovesNewBrokenCanonicalFilesBeforeRelaunch()
+    {
+        string work = NewWork();
+        try
+        {
+            AppUpdatePlan plan = await CreatePlanAsync(work, true);
+            string legacy = Orbit.Core.Branding.LegacyCompatibility.ExecutableName;
+            string legacyService = Orbit.Core.Branding.LegacyCompatibility.HelperExecutableName;
+            File.Move(Path.Combine(plan.InstallDirectory, "ORBIT.exe"), Path.Combine(plan.InstallDirectory, legacy));
+            File.Move(Path.Combine(plan.InstallDirectory, "ORBIT.Service.exe"), Path.Combine(plan.InstallDirectory, legacyService));
+            Platform platform = new()
+            {
+                Code = 1,
+                ParentAlive = false,
+                OnInstall = p => File.WriteAllTextAsync(Path.Combine(p.InstallDirectory, "ORBIT.exe"), "broken new canonical exe")
+            };
+            AppUpdateResult result = await AppUpdateCoordinator.RunAsync(plan, platform);
+            Assert.False(result.Succeeded);
+            Assert.False(File.Exists(Path.Combine(plan.InstallDirectory, "ORBIT.exe")));
+            Assert.Equal("old exe", await File.ReadAllTextAsync(Path.Combine(plan.InstallDirectory, legacy)));
+            Assert.Equal("old service", await File.ReadAllTextAsync(Path.Combine(plan.InstallDirectory, legacyService)));
+            Assert.True(platform.Relaunched);
+        }
+        finally { Directory.Delete(work, true); }
+    }
+
+    [Fact]
+    public async Task FailedResultWriteDoesNotPreventTheOtherReportOrRelaunch()
+    {
+        string work = NewWork();
+        try
+        {
+            AppUpdatePlan plan = await CreatePlanAsync(work, true);
+            Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(plan.InstallerPath)!, "update-result.json"));
+            Platform platform = new() { ParentAlive = false };
+            AppUpdateResult result = await AppUpdateCoordinator.RunAsync(plan, platform);
+            Assert.True(result.Succeeded);
+            Assert.True(platform.Relaunched);
+            Assert.Contains("Не удалось сохранить отчёт", result.Message, StringComparison.Ordinal);
+            AppUpdateResult? saved = JsonSerializer.Deserialize<AppUpdateResult>(await File.ReadAllTextAsync(Path.Combine(plan.DataDirectory, "updates", "last-result.json")));
+            Assert.Equal(result, saved);
+        }
+        finally { Directory.Delete(work, true); }
+    }
+
     private static string NewWork()
     {
         string work = Path.Combine(Path.GetTempPath(), "orbit-update-" + Guid.NewGuid().ToString("N"));

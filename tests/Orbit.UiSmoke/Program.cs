@@ -35,7 +35,7 @@ internal static class Program
             DesktopSmoke.RunAsync(args[1], args[2]).GetAwaiter().GetResult();
             return;
         }
-        AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting();
+        AppBuilder.Configure<App>().UseWin32().UseSkia().WithInterFont().SetupWithoutStarting();
         foreach (OperationMode mode in Enum.GetValues<OperationMode>())
         {
             foreach (int size in new[] { 16, 24, 32, 48 })

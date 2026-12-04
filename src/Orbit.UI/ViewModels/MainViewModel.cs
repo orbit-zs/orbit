@@ -1225,6 +1225,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         try
         {
+            SwitchStateSnapshot beforePoll = _controller.StateMachine.Snapshot;
+            if (beforePoll.IsBusy) { return; }
             (ProviderHealth zapretHealth,
              ProviderHealth vpnHealth,
              int ping,
@@ -1257,10 +1259,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 ? (_controller.HybridProvider.IsActive ? OperationMode.Hybrid : OperationMode.Zapret)
                 : vpnHealth.IsActive ? OperationMode.Vpn : OperationMode.Off;
 
-            _controller.StateMachine.SyncObservedMode(observed);
-
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
+                if (!_controller.StateMachine.TrySyncObservedMode(observed, beforePoll)) { return; }
                 bool trayDirty = false;
                 string newPingText = ping > 0 ? $"{ping} ms" : string.Empty;
                 OperationMode snapshotMode = _controller.StateMachine.Snapshot.CurrentMode;

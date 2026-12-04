@@ -54,7 +54,7 @@ public sealed class ServiceCatalogProbe
     {
         using HttpClient directHttp = CreateClient(proxy: null);
         using HttpClient? proxyHttp = localProxy is not null
-            ? CreateClient(new WebProxy($"socks5://{localProxy.Host}:{localProxy.SocksPort}"))
+            ? CreateClient(new WebProxy("socks5://" + localProxy.FormatAddress(localProxy.SocksPort)))
             : null;
 
         Task<ServiceCatalogProbeResult>[] tasks = DefaultCatalog

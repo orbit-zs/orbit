@@ -19,7 +19,10 @@ public sealed record ProxyEndpointInfo(
     string Host,
     int SocksPort,
     int? HttpPort,
-    string SourceName);
+    string SourceName)
+{
+    public string FormatAddress(int port) => new UriBuilder("socks5", Host, port).Uri.Authority;
+}
 
 public interface IProxyCapableVpnProvider
 {

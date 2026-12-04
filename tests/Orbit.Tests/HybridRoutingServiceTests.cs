@@ -24,6 +24,8 @@ public sealed class HybridRoutingServiceTests
     {
         public bool Started { get; private set; }
         public bool FailStart { get; set; }
+        public bool FailStop { get; set; }
+        public int StopCalls { get; private set; }
         public bool SupportsLocalProxy => true;
         public ProxyEndpointInfo? TryGetLocalProxyEndpoint() => new("127.0.0.1", 10808, 10809, "Test");
         public Task<ProxyEndpointInfo?> StartProxyOnlyAsync(CancellationToken cancellationToken = default)
@@ -32,7 +34,12 @@ public sealed class HybridRoutingServiceTests
             if (FailStart) { throw new IOException("Proxy started partially, then failed"); }
             return Task.FromResult(TryGetLocalProxyEndpoint());
         }
-        public Task StopProxyOnlyAsync(CancellationToken cancellationToken = default) { Started = false; return Task.CompletedTask; }
+        public Task StopProxyOnlyAsync(CancellationToken cancellationToken = default)
+        {
+            StopCalls++;
+            if (FailStop) { throw new IOException("Proxy could not stop"); }
+            Started = false; return Task.CompletedTask;
+        }
     }
 
     private sealed class Logger : IAppLogger
@@ -121,5 +128,33 @@ public sealed class HybridRoutingServiceTests
         Assert.False(fixture.Proxy.Started);
         Assert.False(fixture.Service.IsActive);
         Assert.Equal("https://example.test/original.pac", fixture.Pac.Value);
+    }
+
+    [Fact]
+    public async Task FailedProxyShutdownIsReportedAndRetried()
+    {
+        using Fixture fixture = new();
+        await fixture.Service.EnableAsync();
+        fixture.Proxy.FailStop = true;
+        await Assert.ThrowsAsync<IOException>(() => fixture.Service.DisableAsync());
+        Assert.True(fixture.Proxy.Started);
+        fixture.Proxy.FailStop = false;
+        await fixture.Service.DisableAsync();
+        Assert.Equal(2, fixture.Proxy.StopCalls);
+        Assert.False(fixture.Proxy.Started);
+    }
+
+    [Fact]
+    public async Task FailedStartupAndCleanupRetainBothErrorsAndAllowLaterCleanup()
+    {
+        using Fixture fixture = new();
+        fixture.Proxy.FailStart = true;
+        fixture.Proxy.FailStop = true;
+        AggregateException failure = await Assert.ThrowsAsync<AggregateException>(() => fixture.Service.EnableAsync());
+        Assert.Equal(2, failure.InnerExceptions.Count);
+        fixture.Proxy.FailStop = false;
+        await fixture.Service.DisableAsync();
+        Assert.False(fixture.Proxy.Started);
+        Assert.Equal(2, fixture.Proxy.StopCalls);
     }
 }

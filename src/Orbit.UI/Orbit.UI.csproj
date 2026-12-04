@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>Orbit.UI</RootNamespace>
     <AssemblyName>ORBIT</AssemblyName>
     <ApplicationIcon>..\..\app.ico</ApplicationIcon>
@@ -21,7 +21,8 @@
     <ProjectReference Include="..\Orbit.Ipc\Orbit.Ipc.csproj" />
     <ProjectReference Include="..\Orbit.Providers\Orbit.Providers.csproj" />
     <PackageReference Include="Avalonia" />
-    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Win32" />
+    <PackageReference Include="Avalonia.Skia" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
   </ItemGroup>
