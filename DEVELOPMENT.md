@@ -23,6 +23,7 @@ ORBIT.sln
 │   └── Orbit.UI/          # Интерфейс на Avalonia 11 (net10.0-windows)
 ├── tests/
 │   ├── Orbit.Tests/       # Unit- и IPC-тесты на xUnit
+│   ├── Orbit.UiTests/     # Unit-тесты ViewModel разделов UI на xUnit без AppController
 │   └── Orbit.UiSmoke/     # Рендеры и изолированные Windows-проверки
 ├── installer/
 │   └── ORBIT.iss          # Скрипт инсталлятора Inno Setup
