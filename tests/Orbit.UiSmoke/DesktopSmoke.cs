@@ -45,16 +45,17 @@ internal static class DesktopSmoke
         try
         {
             await WaitAsync(() => Windows(process.Id).Any(IsSphere), "sphere appears at startup");
-            ProcessModule? runtime = null;
+            // Single-file hosts statically link CoreCLR; they need not load a separate coreclr.dll.
+            string startupLog = Path.Combine(profile, "logs", "app.log");
             await WaitAsync(() =>
             {
-                process.Refresh();
-                runtime = process.Modules.Cast<ProcessModule>()
-                    .FirstOrDefault(module => module.ModuleName.Equals("coreclr.dll", StringComparison.OrdinalIgnoreCase));
-                return runtime is not null;
-            }, "packaged runtime module loads: " + string.Join(", ", process.Modules.Cast<ProcessModule>().Select(module => module.ModuleName)));
-            Require(runtime is not null, "Packaged runtime module was not found.");
-            Require(runtime!.FileVersionInfo.FileMajorPart == 10, "Packaged application did not include the expected .NET 10 runtime.");
+                try
+                {
+                    return File.ReadLines(startupLog).Any(line => line.Contains("Runtime=.NET 10.", StringComparison.Ordinal)
+                        && line.Contains($"PID={process.Id};", StringComparison.Ordinal));
+                }
+                catch (IOException) { return false; }
+            }, "packaged process reports its actual .NET 10 runtime");
             Console.WriteLine("PASS: actual packaged application runs with its embedded .NET 10 runtime.");
             NativeWindow sphere = Windows(process.Id).Single(IsSphere);
             Move(100, 100); Mouse(0x0002, 0x0004);

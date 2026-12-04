@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Orbit.Core.Abstractions;
 using Orbit.Core.Configuration;
 using Orbit.Core.Diagnostics;
@@ -198,7 +199,7 @@ public sealed class AppController : IDisposable
             SettingsStore.Save(Settings);
         }
 
-        Logger.Info("App", $"Orbit v{AppVersionInfo.CurrentVersion} initialized. DataDir={DataDir}");
+        Logger.Info("App", $"Orbit v{AppVersionInfo.CurrentVersion} initialized. Runtime={RuntimeInformation.FrameworkDescription}; PID={Environment.ProcessId}; DataDir={DataDir}");
     }
 
     public async Task<ExecutionMode> DetectPrivilegeModeAsync(CancellationToken ct = default)
