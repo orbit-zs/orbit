@@ -65,6 +65,9 @@ jobs:
       - name: Verify mascot clipping in memory
         run: dotnet run --project tests/Orbit.UiSmoke -c Release --no-build -- --visual artifacts/visual-smoke
 
+      - name: Verify rendered panel animations and interrupted transitions
+        run: dotnet run --project tests/Orbit.UiSmoke -c Release --no-build -- --motion artifacts/visual-smoke/motion
+
       - name: Upload visual test frames
         if: always()
         uses: actions/upload-artifact@v4

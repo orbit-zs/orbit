@@ -48,6 +48,7 @@ internal static class DesktopSmoke
             Move(100, 100); Mouse(0x0002, 0x0004);
             Focus(canary);
             await WaitAsync(() => GetForegroundWindow() == canary, "focus canary becomes foreground");
+            await VerifySphereLayerAsync(process.Id, canary);
 
             for (int attempt = 0; attempt < 3; attempt++)
             {
@@ -85,6 +86,7 @@ internal static class DesktopSmoke
             }
             await WaitAsync(() => Windows(process.Id).Any(IsPanel), "single-instance activation opens panel");
             NativeWindow pinned = Windows(process.Id).Single(IsPanel);
+            Require((GetWindowLongPtrW(pinned.Handle, -20).ToInt64() & 8) != 0, "Explicitly opened panel lost its floating layer.");
             Move(5, 5); await Task.Delay(850);
             Require(Windows(process.Id).Any(IsPanel), "Explicitly opened panel collapsed on leave.");
             await EscapeAsync(pinned.Handle);
@@ -144,12 +146,54 @@ internal static class DesktopSmoke
             _ = PostMessageW(tray.Handle, 0x0401, new IntPtr(1), new IntPtr(0x0202));
             await WaitAsync(() => !Windows(process.Id).Any(IsPanel), "second tray left-click returns to sphere");
             Console.WriteLine("PASS: native notification callbacks open/dismiss the tray menu and toggle the main panel.");
+            for (int attempt = 0; attempt < 5; attempt++)
+            {
+                _ = PostMessageW(tray.Handle, 0x0401, new IntPtr(1), new IntPtr(0x0202));
+                await WaitAsync(() => Windows(process.Id).Any(IsPanel), "rapid toggle opens panel");
+                await Task.Delay(350);
+                _ = PostMessageW(tray.Handle, 0x0401, new IntPtr(1), new IntPtr(0x0202));
+                await Task.Delay(70);
+                Require(Windows(process.Id).Any(IsPanel), "Collapse was instant instead of animated.");
+                _ = PostMessageW(tray.Handle, 0x0401, new IntPtr(1), new IntPtr(0x0202));
+                await Task.Delay(750);
+                Require(Windows(process.Id).Any(IsPanel), "A stale collapse hid the reopened panel.");
+                await EscapeAsync(Windows(process.Id).Single(IsPanel).Handle);
+                await WaitAsync(() => !Windows(process.Id).Any(IsPanel), "rapid toggle panel finishes collapsing");
+            }
+            Console.WriteLine("PASS: five interrupted collapse/reopen cycles remain visible during animation and ignore stale completion callbacks.");
             Require(!process.HasExited, "Application crashed during desktop tests.");
         }
         finally
         {
             if (!process.HasExited) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(); }
         }
+    }
+
+    private static async Task VerifySphereLayerAsync(int pid, IntPtr foreground)
+    {
+        Move(5, 5);
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            NativeWindow sphere = Windows(pid).Single(IsSphere);
+            _ = SetWindowPos(sphere.Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0013 | 0x0200);
+            _ = SetWindowPos(foreground, IntPtr.Zero, sphere.Bounds.Left - 20, sphere.Bounds.Top - 20,
+                sphere.Bounds.Width + 40, sphere.Bounds.Height + 40, 0x0010);
+            Focus(foreground);
+            await WaitAsync(() => (GetWindowLongPtrW(sphere.Handle, -20).ToInt64() & 8) != 0
+                && GetAncestor(WindowFromPoint(new NativePoint(sphere.Bounds.Left + sphere.Bounds.Width / 2,
+                    sphere.Bounds.Top + sphere.Bounds.Height / 3)), 2) == sphere.Handle,
+                "sphere recovers its actual Z-order above a foreground window after demotion");
+            Require(GetForegroundWindow() == foreground, "Recovering the sphere stole keyboard focus.");
+            _ = ShowWindow(sphere.Handle, 6);
+            Focus(foreground);
+            await WaitAsync(() => !IsIconic(sphere.Handle), "floating sphere recovers from native minimization");
+            Require(GetForegroundWindow() == foreground, "Restoring the minimized sphere stole keyboard focus.");
+            _ = ShowWindow(foreground, 6);
+            _ = ShowWindow(foreground, 9);
+            Focus(foreground);
+        }
+        _ = SetWindowPos(foreground, IntPtr.Zero, 40, 40, 320, 180, 0x0010);
+        Console.WriteLine("PASS: sphere repairs native layer demotion, remains above an overlapping foreground window, and preserves focus across minimize/restore.");
     }
 
     private static void Focus(IntPtr window)
@@ -276,6 +320,13 @@ internal static class DesktopSmoke
         public readonly int Width => Right - Left;
         public readonly int Height => Bottom - Top;
     }
+
+    [StructLayout(LayoutKind.Sequential)] private readonly record struct NativePoint(int X, int Y);
+    [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(NativePoint position);
+    [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+    [DllImport("user32.dll")][return: MarshalAs(UnmanagedType.Bool)] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll")][return: MarshalAs(UnmanagedType.Bool)] private static extern bool ShowWindow(IntPtr window, int command);
+    [DllImport("user32.dll")][return: MarshalAs(UnmanagedType.Bool)] private static extern bool IsIconic(IntPtr window);
 
     [StructLayout(LayoutKind.Sequential)] private struct Input { public uint Type; public InputData Data; }
     [StructLayout(LayoutKind.Explicit)]

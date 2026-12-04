@@ -44,7 +44,7 @@ public sealed partial class App : Application, IDisposable
 
             _sphereWindow.HoverExpandRequested += () =>
             {
-                if (_mainWindow?.IsVisible != true && _setupWindow is null)
+                if (_setupWindow is null && (_mainWindow?.IsVisible != true || _mainWindow.IsCollapsing))
                 { ExpandFromSphereToCapsule(autoCollapseOnLeave: true); }
             };
             _sphereWindow.ExpandRequested += () => ExpandFromSphereToCapsule(autoCollapseOnLeave: false);
@@ -229,7 +229,7 @@ public sealed partial class App : Application, IDisposable
 
     private void TogglePrimaryUi()
     {
-        if (_mainWindow is not null && _mainWindow.IsVisible)
+        if (_mainWindow is not null && _mainWindow.IsVisible && !_mainWindow.IsCollapsing)
         {
             CollapseToOrbitalSphere();
             return;
@@ -287,7 +287,7 @@ public sealed partial class App : Application, IDisposable
             return;
         }
 
-        _mainWindow?.Hide();
+        if (_mainWindow is not null) { _ = _mainWindow.HideWithMorphAsync(); }
         _sphereWindow.PositionDefaultIfUnset();
         if (!_sphereWindow.IsVisible)
         {
@@ -301,7 +301,7 @@ public sealed partial class App : Application, IDisposable
         _outsideSinceUtc = null;
         _hoverWatchTimer?.Stop();
 
-        _mainWindow?.Hide();
+        if (_mainWindow is not null) { _ = _mainWindow.HideWithMorphAsync(); }
         _sphereWindow?.Hide();
     }
 
@@ -338,12 +338,12 @@ public sealed partial class App : Application, IDisposable
             && _sphereWindow.IsVisible
             && _sphereWindow.GetScreenBounds(16).Contains(cursor);
         bool busyOrEditing = (_viewModel is not null && (
-                _viewModel.IsAnyDrawerOpen
-                || _viewModel.IsBusy
+                _viewModel.IsBusy
                 || _viewModel.IsAutoSelecting
                 || _viewModel.IsUpdatingApp))
             || _controller?.IsSetupInProgress == true
-            || _mainWindow.FocusManager?.GetFocusedElement() is Avalonia.Controls.TextBox or Avalonia.Controls.ComboBox
+            || (_mainWindow.IsActive && _mainWindow.FocusManager?.GetFocusedElement() is Avalonia.Controls.TextBox or Avalonia.Controls.ComboBox)
+            || _sphereWindow?.ContextMenu?.IsOpen == true
             || IsLeftMouseButtonPressed();
 
         if (insideMain || insideSphere || busyOrEditing)

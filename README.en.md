@@ -9,10 +9,10 @@
 **Switch between Zapret, Hybrid (Zapret + Proxy), and VPN on Windows.**
 
 [![Build / Release](https://github.com/orbit-zs/orbit/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/orbit-zs/orbit/actions/workflows/build.yml)
-[![Release 2.0 stable](https://img.shields.io/badge/Release-2.0.5-stable-green)](https://github.com/orbit-zs/orbit/releases/tag/v2.0.5)
+[![Release 2.0 stable](https://img.shields.io/badge/Release-2.0.6-stable-green)](https://github.com/orbit-zs/orbit/releases/tag/v2.0.6)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[Download 2.0 stable](https://github.com/orbit-zs/orbit/releases/tag/v2.0.5) · [Русский](README.md) · [Report a Bug](https://github.com/orbit-zs/orbit/issues)
+[Download 2.0 stable](https://github.com/orbit-zs/orbit/releases/tag/v2.0.6) · [Русский](README.md) · [Report a Bug](https://github.com/orbit-zs/orbit/issues)
 
 </div>
 
@@ -24,7 +24,7 @@ ORBIT switches between **Zapret** (`winws.exe` / `winws2.exe`), **Hybrid** (Zapr
 
 The **Code → Download ZIP** archive includes ready-to-run EXEs in its root: extract the entire archive and run `ORBIT.exe`.
 
-1. Download the [ORBIT 2.0 stable archive or installer](https://github.com/orbit-zs/orbit/releases/tag/v2.0.5) and run `ORBIT.exe`.
+1. Download the [ORBIT 2.0 stable archive or installer](https://github.com/orbit-zs/orbit/releases/tag/v2.0.6) and run `ORBIT.exe`.
 2. Select Zapret, VPN, or both in the setup wizard. Choose your existing Zapret folder (`winws.exe` or `winws2.exe` with Lua supported) or the official download. After UAC approval, the wizard prepares a protected copy for the service.
 3. For VPN or Hybrid proxy routing, point to [v2rayN](https://github.com/2dust/v2rayN/releases), [Happ](https://github.com/Happ-proxy/happ-desktop/releases), [AmneziaVPN](https://github.com/amnezia-vpn/amnezia-client/releases), Cloudflare WARP, Nekoray / Nekobox, Hysteria 2, or your own SOCKS5 port.
 
