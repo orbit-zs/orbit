@@ -108,21 +108,13 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="{TemplateBinding Background}"
-                BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}"
-                CornerRadius="{TemplateBinding CornerRadius}"
-                BoxShadow="0 3 10 0 #50000000">
-          <Border.Transitions>
-            <Transitions>
-              <BrushTransition Property="Background" Duration="0:0:0.18" />
-              <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
-            </Transitions>
-          </Border.Transitions>
+        <Grid>
+          <Ellipse Fill="{TemplateBinding Background}"
+                   Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1" />
           <ContentPresenter Content="{TemplateBinding Content}"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center" />
-        </Border>
+        </Grid>
       </ControlTemplate>
     </Setter>
     <Setter Property="Transitions">
