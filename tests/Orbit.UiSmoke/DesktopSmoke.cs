@@ -117,8 +117,16 @@ internal static class DesktopSmoke
             sphere = Windows(process.Id).Single(IsSphere);
             int grabX = sphere.Bounds.Left + sphere.Bounds.Width / 2;
             int grabY = sphere.Bounds.Top + sphere.Bounds.Height / 3;
+            Console.WriteLine($"DRAG: sphere={sphere.Handle}, hit={GetAncestor(WindowFromPoint(new NativePoint(grabX, grabY)), 2)}, bounds={sphere.Bounds.Left},{sphere.Bounds.Top},{sphere.Bounds.Width},{sphere.Bounds.Height}.");
             Move(grabX, grabY); Mouse(0x0002);
-            await Task.Delay(100); Move(grabX - 160, grabY - 40); await Task.Delay(150); Mouse(0x0004);
+            try
+            {
+                // Mouse input is asynchronous; wait for the UI's actual pointer capture before moving.
+                await WaitAsync(() => HasPointerCapture(sphere.Handle), "sphere captures the drag pointer");
+                Move(grabX - 160, grabY - 40);
+                await WaitAsync(() => Windows(process.Id).Any(w => IsSphere(w) && w.Bounds.Left < sphere.Bounds.Left - 50), "sphere moves while the drag pointer is held");
+            }
+            finally { Mouse(0x0004); }
             await WaitAsync(() => Windows(process.Id).Any(w => IsSphere(w) && w.Bounds.Left < sphere.Bounds.Left - 50), "sphere drags");
             await WaitAsync(() => Windows(process.Id).Any(IsPanel), "hover works after dragging");
             Move(5, 5);
@@ -321,6 +329,23 @@ internal static class DesktopSmoke
     }
 
     private static void Move(int x, int y) => Require(SetCursorPos(x, y), "Cursor move failed.");
+    private static bool HasPointerCapture(IntPtr window)
+    {
+        uint thread = GetWindowThreadProcessId(window, out _);
+        GuiThreadInfo info = new() { Size = (uint)Marshal.SizeOf<GuiThreadInfo>() };
+        return GetGUIThreadInfo(thread, ref info) && info.Capture == window;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GuiThreadInfo
+    {
+        public uint Size; public uint Flags;
+        public IntPtr Active; public IntPtr Focus; public IntPtr Capture;
+        public IntPtr MenuOwner; public IntPtr MoveSize; public IntPtr Caret;
+        public Rectangle CaretBounds;
+    }
+
+    [DllImport("user32.dll")][return: MarshalAs(UnmanagedType.Bool)] private static extern bool GetGUIThreadInfo(uint thread, ref GuiThreadInfo info);
     private static void Mouse(params uint[] flags) => Send(flags.Select(flag => new Input { Type = 0, Data = new InputData { Mouse = new MouseInput { Flags = flag } } }).ToArray());
     private static void Keys(params (ushort Key, bool Up)[] keys) => Send(keys.Select(key => new Input { Type = 1, Data = new InputData { Keyboard = new KeyboardInput { Key = key.Key, Flags = key.Up ? 2u : 0u } } }).ToArray());
     private static void Send(Input[] inputs) => Require(SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()) == inputs.Length, "Synthetic input failed.");
