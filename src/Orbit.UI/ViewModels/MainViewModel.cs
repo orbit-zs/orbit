@@ -126,15 +126,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool _isDownloadingAppUpdate;
     private CancellationTokenSource? _updateCts;
 
-    // Hotkeys
-    private bool _hotkeysEnabled;
-    private string _hotkeyZapret = string.Empty;
-    private string _hotkeyHybrid = string.Empty;
-    private string _hotkeyVpn = string.Empty;
-    private string _hotkeyOff = string.Empty;
-    private string _hotkeyToggleWindow = string.Empty;
-    private string _hotkeyStatusText = string.Empty;
-
     // Diagnostics
     private string _diagnosticsSummary = "Нажмите «Повторить», чтобы проверить YouTube, Discord и драйверы.";
     private bool _diagZapretRunning;
@@ -180,8 +171,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ApplySelfUpdateCommand = CreateAsyncCommand(ApplySelfUpdateAsync, () => CanApplySelfUpdate);
         CheckAppUpdatesCommand = CreateAsyncCommand(() => CheckAppUpdatesAsync(true), () => !IsUpdatingApp);
         CancelAppUpdateCommand = new RelayCommand(() => _updateCts?.Cancel(), () => IsDownloadingAppUpdate);
-        ApplyHotkeysCommand = new RelayCommand(SaveAndApplyHotkeys);
-        ResetHotkeysCommand = new RelayCommand(ResetDefaultHotkeys);
         RunDiagnosticsCommand = CreateAsyncCommand(RunFullDiagnosticsAsync);
         ProbeServicesCommand = CreateAsyncCommand(RunServiceCatalogProbeAsync, () => !IsProbingServices);
         RefreshServiceLogsCommand = CreateAsyncCommand(LoadServiceLogsAsync);
@@ -214,6 +203,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ToggleHybridDrawerCommand = new RelayCommand(() => ToggleDrawer(4));
         CloseDrawerCommand = new RelayCommand(() => ActiveDrawer = -1);
 
+        Hotkeys = new HotkeysViewModel(new HotkeySettingsService(controller, PulseSavedBadge));
         LoadFromSettings();
         SeedRecentLogs();
 
@@ -224,6 +214,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Initialization = InitializeAsync();
     }
 
+    public HotkeysViewModel Hotkeys { get; }
     public Task Initialization { get; }
     public RelayCommand OpenSetupCommand { get; }
     public event Action? RequestSetup;
@@ -468,7 +459,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set { _controller.Settings.CheckAppUpdatesAutomatically = value; _controller.SaveSettings(); OnPropertyChanged(); }
     }
     private string AppUpdateCacheKey => IncludePrereleaseUpdates ? "app-preview" : "app-stable";
-    public string HotkeyStatusText { get => _hotkeyStatusText; private set => SetProperty(ref _hotkeyStatusText, value); }
 
     public bool IsZapretConfigured => _controller.ZapretProvider.IsConfigured();
     public bool IsHappConfigured => _controller.HappProvider.IsConfigured();
@@ -478,12 +468,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool IsNekorayConfigured => _controller.NekorayProvider.IsConfigured();
     public bool IsHysteriaConfigured => _controller.HysteriaProvider.IsConfigured();
     public bool IsServiceReady => _controller.ExecutionMode == ExecutionMode.ServiceIpc;
-
-    public IReadOnlyList<string> HotkeyZapretParts => SplitChord(HotkeyZapret);
-    public IReadOnlyList<string> HotkeyHybridParts => SplitChord(HotkeyHybrid);
-    public IReadOnlyList<string> HotkeyVpnParts => SplitChord(HotkeyVpn);
-    public IReadOnlyList<string> HotkeyOffParts => SplitChord(HotkeyOff);
-    public IReadOnlyList<string> HotkeyToggleParts => SplitChord(HotkeyToggleWindow);
 
     public bool IsAutoSelecting
     {
@@ -883,48 +867,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public bool HotkeysEnabled
-    {
-        get => _hotkeysEnabled;
-        set
-        {
-            if (SetProperty(ref _hotkeysEnabled, value) && !_loading)
-            {
-                SaveAndApplyHotkeys();
-            }
-        }
-    }
-
-    public string HotkeyZapret
-    {
-        get => _hotkeyZapret;
-        set { if (SetProperty(ref _hotkeyZapret, value)) OnPropertyChanged(nameof(HotkeyZapretParts)); }
-    }
-
-    public string HotkeyHybrid
-    {
-        get => _hotkeyHybrid;
-        set { if (SetProperty(ref _hotkeyHybrid, value)) OnPropertyChanged(nameof(HotkeyHybridParts)); }
-    }
-
-    public string HotkeyVpn
-    {
-        get => _hotkeyVpn;
-        set { if (SetProperty(ref _hotkeyVpn, value)) OnPropertyChanged(nameof(HotkeyVpnParts)); }
-    }
-
-    public string HotkeyOff
-    {
-        get => _hotkeyOff;
-        set { if (SetProperty(ref _hotkeyOff, value)) OnPropertyChanged(nameof(HotkeyOffParts)); }
-    }
-
-    public string HotkeyToggleWindow
-    {
-        get => _hotkeyToggleWindow;
-        set { if (SetProperty(ref _hotkeyToggleWindow, value)) OnPropertyChanged(nameof(HotkeyToggleParts)); }
-    }
-
     public AsyncRelayCommand SwitchToZapretCommand { get; }
     public AsyncRelayCommand SwitchToHybridCommand { get; }
     public AsyncRelayCommand SwitchToVpnCommand { get; }
@@ -938,8 +880,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public AsyncRelayCommand ApplySelfUpdateCommand { get; }
     public AsyncRelayCommand CheckAppUpdatesCommand { get; }
     public RelayCommand CancelAppUpdateCommand { get; }
-    public RelayCommand ApplyHotkeysCommand { get; }
-    public RelayCommand ResetHotkeysCommand { get; }
     public AsyncRelayCommand RunDiagnosticsCommand { get; }
     public AsyncRelayCommand ProbeServicesCommand { get; }
     public AsyncRelayCommand RefreshServiceLogsCommand { get; }
@@ -1088,16 +1028,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         });
     }
 
-    private static string[] SplitChord(string chord)
-    {
-        if (string.IsNullOrWhiteSpace(chord))
-        {
-            return ["Не задано"];
-        }
-
-        return chord.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-    }
-
     private void UpdateTelemetryLine()
     {
         if (IsBusy)
@@ -1167,11 +1097,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ExecutionMode mode = await _controller.DetectPrivilegeModeAsync(_pollCts.Token);
         UpdatePrivilegeBanner(mode);
 
-        IReadOnlyList<string> hkWarnings = _controller.ApplyGlobalHotkeys();
-        if (hkWarnings.Count > 0)
-        {
-            HotkeyStatusText = string.Join("; ", hkWarnings);
-        }
+        Hotkeys.ApplyBindings();
 
         await ValidateSelectedStrategySilentAsync();
         await RefreshHealthOnceAsync();
@@ -1349,12 +1275,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _hybridEnableTgWsProxy = h.EnableTelegramWsProxy;
         _hybridTgWsProxyPath = h.TelegramWsProxyPath;
 
-        _hotkeysEnabled = _controller.Settings.Hotkeys.Enabled;
-        _hotkeyZapret = _controller.Settings.Hotkeys.SwitchZapret;
-        _hotkeyHybrid = _controller.Settings.Hotkeys.SwitchHybrid;
-        _hotkeyVpn = _controller.Settings.Hotkeys.SwitchVpn;
-        _hotkeyOff = _controller.Settings.Hotkeys.SwitchOff;
-        _hotkeyToggleWindow = _controller.Settings.Hotkeys.ToggleWindow;
+        Hotkeys.LoadFromSettings();
 
         if (!string.IsNullOrWhiteSpace(_controller.SettingsWarning))
         {
@@ -1770,32 +1691,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         return SemanticVersion.IsNewer(result.LatestVersion, installed)
             ? $"Доступна {result.LatestVersion}{tag}"
             : $"Актуально ({installed}){tag}";
-    }
-
-    private void SaveAndApplyHotkeys()
-    {
-        _controller.Settings.Hotkeys.Enabled = HotkeysEnabled;
-        _controller.Settings.Hotkeys.SwitchZapret = HotkeyZapret.Trim();
-        _controller.Settings.Hotkeys.SwitchHybrid = HotkeyHybrid.Trim();
-        _controller.Settings.Hotkeys.SwitchVpn = HotkeyVpn.Trim();
-        _controller.Settings.Hotkeys.SwitchOff = HotkeyOff.Trim();
-        _controller.Settings.Hotkeys.ToggleWindow = HotkeyToggleWindow.Trim();
-        SaveSettingsWithNotice();
-
-        IReadOnlyList<string> warnings = _controller.ApplyGlobalHotkeys();
-        HotkeyStatusText = warnings.Count == 0
-            ? (HotkeysEnabled ? "Хоткеи активны" : "Хоткеи выключены")
-            : string.Join("; ", warnings);
-    }
-
-    private void ResetDefaultHotkeys()
-    {
-        HotkeyZapret = "Ctrl+Alt+Z";
-        HotkeyHybrid = "Ctrl+Alt+H";
-        HotkeyVpn = "Ctrl+Alt+V";
-        HotkeyOff = "Ctrl+Alt+X";
-        HotkeyToggleWindow = "Ctrl+Alt+T";
-        SaveAndApplyHotkeys();
     }
 
     private async Task RunFullDiagnosticsAsync()

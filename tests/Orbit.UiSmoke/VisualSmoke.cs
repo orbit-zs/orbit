@@ -7,9 +7,11 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
+using Orbit.Core.Configuration;
 using Orbit.Core.Domain;
 using Orbit.UI;
 using Orbit.UI.Controls;
+using Orbit.UI.Services;
 using Orbit.UI.ViewModels;
 using Orbit.UI.Views;
 
@@ -69,6 +71,7 @@ internal static class VisualSmoke
             Console.WriteLine("PASS: all four mascot modes stay flush with the capsule floor and inside its crop during idle and reveal (16 rendered poses).");
             VerifyDock(window, outputDirectory);
             VerifyDrawers(window, outputDirectory);
+            VerifyHotkeysEditor(window, outputDirectory);
         }
         finally { window.AllowRealClose(); window.Close(); }
     }
@@ -154,6 +157,69 @@ internal static class VisualSmoke
             if (!clicked) { throw new InvalidOperationException($"Drawer {page}: close button is not clickable after scrolling."); }
         }
         Console.WriteLine("PASS: all five drawer headers stay above hovered scrollbars; close buttons remain fixed and clickable after scrolling.");
+    }
+
+    private static void VerifyHotkeysEditor(MainWindow window, string outputDirectory)
+    {
+        Grid content = window.FindControl<Grid>("DrawerContent")!;
+        Grid header = window.FindControl<Grid>("DrawerHeader")!;
+        Grid[] titles = ((Grid)header.Children[0]).Children.OfType<Grid>().ToArray();
+        StackPanel[] pages = content.Children.OfType<StackPanel>().ToArray();
+        for (int i = 0; i < pages.Length; i++)
+        { pages[i].IsVisible = titles[i].IsVisible = i == 1; }
+        window.FindControl<ScrollViewer>("DrawerScroll")!.Offset = default;
+        MemoryHotkeys service = new();
+        HotkeysViewModel vm = new(service);
+        HotkeysView view = window.GetVisualDescendants().OfType<HotkeysView>().Single();
+        view.DataContext = vm;
+        TextBox box = view.FindControl<TextBox>("ZapretBox")!;
+        using (var layout = window.CaptureRenderedFrame()) { }
+        if (box.Text != service.Settings.SwitchZapret) { throw new InvalidOperationException("Hotkey initial binding failed."); }
+        box.Focus();
+        window.KeyPressQwerty(PhysicalKey.J, RawInputModifiers.Control | RawInputModifiers.Alt);
+        window.KeyReleaseQwerty(PhysicalKey.J, RawInputModifiers.Control | RawInputModifiers.Alt);
+        using (var input = window.CaptureRenderedFrame()) { }
+        if (vm.HotkeyZapret != "Ctrl+Alt+J" || service.Settings.SwitchZapret != "Ctrl+Alt+Z")
+        { throw new InvalidOperationException("Hotkey capture did not edit a separate draft."); }
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+        using (var cleared = window.CaptureRenderedFrame()) { }
+        if (vm.HotkeyZapret != string.Empty) { throw new InvalidOperationException($"Delete did not clear the hotkey draft: input={box.Text}, draft={vm.HotkeyZapret}."); }
+        window.KeyPressQwerty(PhysicalKey.F5, RawInputModifiers.Control | RawInputModifiers.Shift);
+        window.KeyReleaseQwerty(PhysicalKey.F5, RawInputModifiers.Control | RawInputModifiers.Shift);
+        if (vm.HotkeyZapret != "Ctrl+Shift+F5") { throw new InvalidOperationException("Repeated capture lost the hotkey binding."); }
+        window.KeyPressQwerty(PhysicalKey.Backspace, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Backspace, RawInputModifiers.None);
+        if (vm.HotkeyZapret != string.Empty) { throw new InvalidOperationException("Backspace did not clear the hotkey draft."); }
+
+        service.Settings = new HotkeySettings { Enabled = false, SwitchZapret = "Ctrl+F3", ToggleWindow = "Alt+F12" };
+        vm.LoadFromSettings();
+        using (var reloaded = window.CaptureRenderedFrame()) { }
+        if (box.Text != "Ctrl+F3" || view.FindControl<TextBox>("ToggleWindowBox")!.Text != "Alt+F12"
+            || service.Saves != 0 || service.Registrations != 0)
+        { throw new InvalidOperationException("Hotkey editor did not reload the new profile without applying it."); }
+        vm.HotkeyZapret = "Ctrl+F4";
+        Button apply = view.FindControl<Button>("ApplyButton")!;
+        apply.BringIntoView();
+        using (var ready = window.CaptureRenderedFrame()) { }
+        Point center = apply.TranslatePoint(new Point(apply.Bounds.Width / 2, apply.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(center);
+        window.MouseDown(center, MouseButton.Left);
+        window.MouseUp(center, MouseButton.Left);
+        using var result = window.CaptureRenderedFrame();
+        if (service.Settings.SwitchZapret != "Ctrl+F4" || service.Settings.Enabled || service.Saves != 1 || service.Registrations != 1)
+        { throw new InvalidOperationException("Hotkey Apply button did not save/register the current profile exactly once."); }
+        result!.Save(Path.Combine(outputDirectory, "hotkeys-editor.png"));
+        Console.WriteLine("PASS: extracted hotkey view binds, captures/deletes chords, reloads a profile and applies once using an in-memory service.");
+    }
+
+    private sealed class MemoryHotkeys : IHotkeySettingsService
+    {
+        public HotkeySettings Settings { get; set; } = new();
+        public int Saves { get; private set; }
+        public int Registrations { get; private set; }
+        public void Save() => Saves++;
+        public IReadOnlyList<string> ApplyBindings() { Registrations++; return []; }
     }
 
     private static byte[] ReadPixels(Bitmap bitmap)
