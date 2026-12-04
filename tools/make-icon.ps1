@@ -5,17 +5,6 @@ $out = Join-Path $root "app.ico"
 
 Add-Type -AssemblyName System.Drawing
 
-function New-RoundedPath([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
-    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $d = $r * 2
-    $p.AddArc($x, $y, $d, $d, 180, 90)
-    $p.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
-    $p.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90)
-    $p.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
-    $p.CloseFigure()
-    return $p
-}
-
 function New-ShieldPath([float]$x, [float]$y, [float]$w, [float]$h) {
     $p = New-Object System.Drawing.Drawing2D.GraphicsPath
     $pts = [System.Drawing.PointF[]]@(
@@ -34,43 +23,63 @@ $sizes = @(16, 20, 24, 32, 40, 48, 64, 128, 256)
 $images = @()
 
 foreach ($s in $sizes) {
-    $bmp = New-Object System.Drawing.Bitmap($s, $s, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    # Render the ORBIT symbol at 4x resolution; no wordmark at shortcut sizes.
+    $canvas = [System.Drawing.Bitmap]::new($s * 4, $s * 4, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($canvas)
     $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
     $g.Clear([System.Drawing.Color]::Transparent)
+    $g.ScaleTransform(($s * 4 / 256.0), ($s * 4 / 256.0))
 
-    $pad = [Math]::Max(0.0, $s * 0.03)
-    $bg = New-RoundedPath $pad $pad ($s - 2 * $pad) ($s - 2 * $pad) ($s * 0.22)
-    $bgBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 21, 24, 32))
-    $g.FillPath($bgBrush, $bg)
+    $sphereBrush = [System.Drawing.Drawing2D.LinearGradientBrush]::new(
+        [System.Drawing.PointF]::new(40, 20), [System.Drawing.PointF]::new(210, 240),
+        [System.Drawing.Color]::FromArgb(255, 51, 42, 91), [System.Drawing.Color]::FromArgb(255, 11, 17, 29))
+    $g.FillEllipse($sphereBrush, 24, 24, 208, 208)
+    $stroke = [float][Math]::Max(4.0, 224.0 / $s)
+    $rim = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255, 151, 115, 245), $stroke)
+    $g.DrawEllipse($rim, 24, 24, 208, 208)
 
-    $sx = $s * 0.15
-    $sy = $s * 0.11
-    $sw = $s * 0.70
-    $sh = $s * 0.78
+    foreach ($orbit in @(
+        @{ Angle = -46; Color = [System.Drawing.Color]::FromArgb(255, 99, 218, 241) },
+        @{ Angle = 46; Color = [System.Drawing.Color]::FromArgb(255, 80, 218, 179) }
+    )) {
+        $state = $g.Save()
+        $g.TranslateTransform(128, 128)
+        $g.RotateTransform($orbit.Angle)
+        $pen = [System.Drawing.Pen]::new($orbit.Color, $stroke)
+        $g.DrawEllipse($pen, -48, -122, 96, 244)
+        $pen.Dispose()
+        $g.Restore($state)
+    }
 
-    $shield = New-ShieldPath $sx $sy $sw $sh
-    $c1 = [System.Drawing.Color]::FromArgb(255, 104, 170, 255)
-    $c2 = [System.Drawing.Color]::FromArgb(255, 47, 98, 214)
-    $grad = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
-        [System.Drawing.PointF]::new(0, $sy),
-        [System.Drawing.PointF]::new(0, ($sy + $sh)), $c1, $c2)
-    $g.FillPath($grad, $shield)
+    # Split shield from the existing brand mark, with a dark inset and clear seam.
+    $shield = New-ShieldPath 77 80 102 112
+    $white = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 242, 248, 255))
+    $cyan = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 92, 218, 242))
+    $dark = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 14, 21, 34))
+    $g.FillPath($white, $shield)
+    $state = $g.Save()
+    $g.SetClip([System.Drawing.Rectangle]::new(128, 75, 60, 125))
+    $g.FillPath($cyan, $shield)
+    $g.Restore($state)
+    $inset = New-ShieldPath 89 94 78 79
+    $g.FillPath($dark, $inset)
+    $core = New-ShieldPath 99 103 58 56
+    $g.FillPath($white, $core)
+    $state = $g.Save()
+    $g.SetClip([System.Drawing.Rectangle]::new(128, 75, 60, 125))
+    $g.FillPath($cyan, $core)
+    $g.Restore($state)
+    $g.FillRectangle($dark, 124, 77, 8, 118)
 
-    $bolt = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $bpts = [System.Drawing.PointF[]]@(
-        [System.Drawing.PointF]::new($sx + $sw * 0.56, $sy + $sh * 0.24),
-        [System.Drawing.PointF]::new($sx + $sw * 0.31, $sy + $sh * 0.54),
-        [System.Drawing.PointF]::new($sx + $sw * 0.47, $sy + $sh * 0.54),
-        [System.Drawing.PointF]::new($sx + $sw * 0.41, $sy + $sh * 0.78),
-        [System.Drawing.PointF]::new($sx + $sw * 0.70, $sy + $sh * 0.43),
-        [System.Drawing.PointF]::new($sx + $sw * 0.54, $sy + $sh * 0.43)
-    )
-    $bolt.AddPolygon($bpts)
-    $white = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White)
-    $g.FillPath($white, $bolt)
-
+    foreach ($resource in @($sphereBrush, $rim, $shield, $inset, $core, $white, $cyan, $dark)) { $resource.Dispose() }
     $g.Dispose()
+    $bmp = [System.Drawing.Bitmap]::new($s, $s, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $scaled = [System.Drawing.Graphics]::FromImage($bmp)
+    $scaled.CompositingMode = [System.Drawing.Drawing2D.CompositingMode]::SourceCopy
+    $scaled.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $scaled.DrawImage($canvas, [System.Drawing.Rectangle]::new(0, 0, $s, $s), 0, 0, $canvas.Width, $canvas.Height, [System.Drawing.GraphicsUnit]::Pixel)
+    $scaled.Dispose()
+    $canvas.Dispose()
 
     $ms = New-Object System.IO.MemoryStream
     $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)

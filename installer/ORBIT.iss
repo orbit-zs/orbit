@@ -76,9 +76,9 @@ Type: files; Name: "{app}\schemas\settings.schema.json"; Check: not IsOrbitUpdat
 Type: dirifempty; Name: "{app}\schemas"; Check: not IsOrbitUpdate
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Check: ShouldCreateUninstaller and CanInstallApplication
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"; IconIndex: 0; Check: ShouldCreateUninstaller and CanInstallApplication
 Name: "{group}\Удалить {#MyAppShortName}"; Filename: "{uninstallexe}"; Check: ShouldCreateUninstaller and CanInstallApplication
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; Check: ShouldCreateUninstaller and CanInstallApplication
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"; IconIndex: 0; Tasks: desktopicon; Check: ShouldCreateUninstaller and CanInstallApplication
 
 [Registry]
 ; Clean User-space autostart (zero UAC prompts since OrbitSvc handles privileged operations)
