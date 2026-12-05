@@ -136,7 +136,7 @@ jobs:
           $failedTests = 0
           $skippedTests = 0
           foreach ($trxFile in $trxFiles) {
-            [xml]$trx = Get-Content $trxFile.FullName
+            [xml]$trx = Get-Content -LiteralPath $trxFile.FullName
             $c = $trx.TestRun.ResultSummary.Counters
             $totalTests += [int]$c.total
             $passedTests += [int]$c.passed
