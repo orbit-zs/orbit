@@ -64,7 +64,7 @@ jobs:
         run: dotnet build ORBIT.sln -c Release --no-restore -p:ContinuousIntegrationBuild=true
 
       - name: Run unit tests with coverage
-        run: dotnet test ORBIT.sln -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults --logger "trx;LogFileName=test-results.trx"
+        run: dotnet test ORBIT.sln -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults --logger trx
 
       - name: Verify VPN proxy cleanup on isolated Windows runner
         run: dotnet run --project tests/Orbit.UiSmoke -c Release --no-build -- --proxy-cleanup
@@ -129,14 +129,26 @@ jobs:
         run: |
           $ver = "${{ steps.version.outputs.value }}"
           $sha = "${{ github.sha }}"
-          [xml]$trx = Get-Content "TestResults/test-results.trx"
-          $counters = $trx.TestRun.ResultSummary.Counters
+          $trxFiles = Get-ChildItem "TestResults" -Filter "*.trx" -File
+          if (-not $trxFiles) { throw "No TRX test reports found in TestResults." }
+          $totalTests = 0
+          $passedTests = 0
+          $failedTests = 0
+          $skippedTests = 0
+          foreach ($trxFile in $trxFiles) {
+            [xml]$trx = Get-Content $trxFile.FullName
+            $c = $trx.TestRun.ResultSummary.Counters
+            $totalTests += [int]$c.total
+            $passedTests += [int]$c.passed
+            $failedTests += [int]$c.failed
+            $skippedTests += [int]$c.notExecuted
+          }
           $sums = (Get-Content "artifacts/SHA256SUMS.txt") -join "`n"
 
           $lines = @(
             "## Transparent Build Report (ORBIT $ver)"
             "- **Commit:** ``$sha``"
-            "- **Tests:** $($counters.passed)/$($counters.total) passed (failed: $($counters.failed), skipped: $($counters.skipped))"
+            "- **Tests:** $passedTests/$totalTests passed (failed: $failedTests, skipped: $skippedTests)"
             "- **Compiler Gates:** ``TreatWarningsAsErrors=true``, ``WarningLevel=9999``, ``Deterministic=true``"
             ""
             "### SHA-256 Checksums"
