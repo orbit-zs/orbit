@@ -19,15 +19,20 @@ internal static class MotionSmoke
         Directory.CreateDirectory(output);
         MainWindow window = new();
         window.FindControl<Border>("DrawerCard")!.IsVisible = false;
+        // Warm up Skia, fonts, and initial layout so the first measured 200 ms transition is not absorbed by cold-start JIT.
+        window.Show();
+        using (var warmup = window.CaptureRenderedFrame()) { }
+        window.Hide();
+        Dispatcher.UIThread.RunJobs();
         StackPanel root = window.FindControl<StackPanel>("PanelRoot")!;
         using CancellationTokenSource stop = new(TimeSpan.FromSeconds(10));
         Exception? error = null;
-        DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(20) };
-        Stopwatch clock = Stopwatch.StartNew();
+        DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(10) };
         int stage = 0;
         bool intermediateOpen = false;
         bool intermediateClose = false;
         window.ShowWithMorphReveal(activate: false);
+        Stopwatch clock = Stopwatch.StartNew();
         timer.Tick += (_, _) =>
         {
             try
