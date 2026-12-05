@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Orbit.UI.ViewModels"
+             x:Class="Orbit.UI.Views.HybridView"
+             x:DataType="vm:HybridViewModel">
+  <StackPanel Spacing="10">
+    <Border CornerRadius="8" Padding="10,7" Background="{StaticResource GlassInputBrush}">
+      <TextBlock x:Name="HybridStatusText" Text="{Binding HybridStatusSummary}" FontSize="11.5"
+                 LineHeight="17" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" />
+    </Border>
+
+    <Border CornerRadius="12" Background="{StaticResource GlassInputBrush}" Padding="10">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Системный PAC (Zapret + Proxy по доменам)" VerticalAlignment="Center" FontSize="12" />
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding HybridEnableSystemPac}" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Нейросети (ChatGPT, Claude, Gemini, Cursor)" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding HybridRouteAi}" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Соцсети (Instagram, X / Twitter, Threads)" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding HybridRouteSocial}" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Музыка и работа (Spotify, Patreon, Notion, Figma)" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding HybridRouteMediaAndDev}" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="120,*">
+      <TextBlock Grid.Column="0" Text="Свои домены" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBox Grid.Column="1" Classes="glass-input" Text="{Binding HybridCustomDomainsText}" Watermark="openai.com, custom.site" />
+    </Grid>
+
+    <Border CornerRadius="12" Background="{StaticResource GlassInputBrush}" Padding="10">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Свой SOCKS5 прокси (вместо клиента VPN)" VerticalAlignment="Center" FontSize="12" />
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding HybridUseCustomProxy}" />
+        </Grid>
+        <Grid ColumnDefinitions="*,8,90" IsVisible="{Binding HybridUseCustomProxy}">
+          <TextBox Grid.Column="0" Classes="glass-input" Text="{Binding HybridCustomProxyHost}" Watermark="127.0.0.1" />
+          <TextBox Grid.Column="2" Classes="glass-input" Text="{Binding HybridCustomProxyPort}" Watermark="10808" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <Border CornerRadius="12" Background="{StaticResource GlassInputBrush}" Padding="10">
+      <StackPanel Spacing="6">
+        <TextBlock Text="Per-App и Telegram" FontWeight="SemiBold" FontSize="12" />
+        <Grid ColumnDefinitions="120,*">
+          <TextBlock Grid.Column="0" Text="Программы (.exe)" VerticalAlignment="Center" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+          <TextBox Grid.Column="1" Classes="glass-input" Text="{Binding HybridAppsText}" Watermark="discord.exe, chrome.exe" />
+        </Grid>
+        <Grid ColumnDefinitions="120,*,Auto">
+          <TextBlock Grid.Column="0" Text="ProxiFyre.exe" VerticalAlignment="Center" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+          <TextBox Grid.Column="1" Classes="glass-input" Text="{Binding HybridProxiFyrePath}" Margin="0,0,8,0" Watermark="опционально для NDISAPI per-app" />
+          <Button Grid.Column="2" Classes="glass-btn" Padding="8,6" Click="OnBrowseProxiFyreClick">
+            <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+          </Button>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Запускать tg-ws-proxy рядом с Гибридом" VerticalAlignment="Center" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding HybridEnableTgWsProxy}" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="glass-btn" Content="Telegram через Proxy" Command="{Binding OpenTelegramWithProxyCommand}" />
+          <Button Classes="glass-btn" Content="Запустить EXE через Proxy" Click="OnLaunchAppWithProxyClick" />
+          <Button Classes="glass-accent" Content="Применить" Command="{Binding ApplyHybridSettingsCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+  </StackPanel>
+</UserControl>

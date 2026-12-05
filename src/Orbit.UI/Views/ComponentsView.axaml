@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Orbit.UI.ViewModels"
+             x:Class="Orbit.UI.Views.ComponentsView"
+             x:DataType="vm:ComponentsViewModel">
+  <StackPanel Spacing="10">
+    <!-- Zapret row -->
+    <Grid ColumnDefinitions="24,110,*,Auto">
+      <PathIcon Grid.Column="0" Data="{StaticResource IconDownload}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBlock Grid.Column="1" Text="Zapret" VerticalAlignment="Center" FontWeight="Medium" />
+      <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="999" Padding="9,3" Background="#1E2DD49A" IsVisible="{Binding IsZapretConfigured}">
+        <TextBlock Text="{Binding ZapretVersionText, StringFormat='Готов · {0}'}" FontSize="11" Foreground="{StaticResource VpnAccentBrush}" />
+      </Border>
+      <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="999" Padding="9,3" Background="#20F06565" IsVisible="{Binding !IsZapretConfigured}">
+        <TextBlock Text="Не найден" FontSize="11" Foreground="{StaticResource DangerAccentBrush}" />
+      </Border>
+      <Button Grid.Column="3" Content="Проверить" Classes="glass-btn" Command="{Binding ValidateStrategyCommand}" />
+    </Grid>
+
+    <!-- Strategy selector + Auto-select inside Components -->
+    <Grid ColumnDefinitions="*,Auto">
+      <ComboBox Classes="glass-combo"
+                ItemsSource="{Binding StrategyOptions}"
+                SelectedItem="{Binding SelectedStrategyOption}"
+                HorizontalAlignment="Stretch"
+                Margin="0,0,8,0">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:StrategyOption">
+            <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button Grid.Column="1" Classes="glass-accent" Command="{Binding AutoSelectStrategyCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="{StaticResource IconSpark}" Width="13" Height="13" />
+          <TextBlock Text="Автоподбор" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <StackPanel Spacing="4" IsVisible="{Binding IsAutoSelecting}">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding AutoSelectProgressText}" FontSize="11" Foreground="{StaticResource ZapretAccentBrush}" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="Стоп" Classes="glass-btn" Padding="8,3" Command="{Binding CancelAutoSelectCommand}" />
+      </Grid>
+      <ProgressBar Minimum="0" Maximum="100" Value="{Binding AutoSelectPercent}" Height="4" />
+    </StackPanel>
+
+    <!-- Happ VPN row -->
+    <Grid ColumnDefinitions="24,110,*,Auto">
+      <PathIcon Grid.Column="0" Data="{StaticResource IconShield}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBlock Grid.Column="1" Text="Happ VPN" VerticalAlignment="Center" FontWeight="Medium" />
+      <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="999" Padding="9,3" Background="#1E2DD49A" IsVisible="{Binding IsHappConfigured}">
+        <TextBlock Text="{Binding HappVersionText, StringFormat='Готов · {0}'}" FontSize="11" Foreground="{StaticResource VpnAccentBrush}" />
+      </Border>
+      <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="999" Padding="9,3" Background="#20F06565" IsVisible="{Binding !IsHappConfigured}">
+        <TextBlock Text="Не найден" FontSize="11" Foreground="{StaticResource DangerAccentBrush}" />
+      </Border>
+      <Button Grid.Column="3" Content="Открыть" Classes="glass-btn" Command="{Binding OpenHappCommand}" />
+    </Grid>
+
+    <!-- v2rayN row -->
+    <Grid ColumnDefinitions="24,110,*,Auto">
+      <PathIcon Grid.Column="0" Data="{StaticResource IconGlobe}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBlock Grid.Column="1" Text="v2rayN" VerticalAlignment="Center" FontWeight="Medium" />
+      <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="999" Padding="9,3" Background="#1E2DD49A" IsVisible="{Binding IsV2rayNConfigured}">
+        <TextBlock Text="{Binding V2rayNVersionText, StringFormat='Готов · {0}'}" FontSize="11" Foreground="{StaticResource VpnAccentBrush}" />
+      </Border>
+      <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="999" Padding="9,3" Background="#20F06565" IsVisible="{Binding !IsV2rayNConfigured}">
+        <TextBlock Text="Не найден" FontSize="11" Foreground="{StaticResource DangerAccentBrush}" />
+      </Border>
+      <Button Grid.Column="3" Content="Открыть" Classes="glass-btn" Command="{Binding OpenV2rayNCommand}" />
+    </Grid>
+
+    <!-- Extended VPN Clients summary rows -->
+    <Grid ColumnDefinitions="24,110,*,Auto" IsVisible="{Binding IsAmneziaConfigured}">
+      <PathIcon Grid.Column="0" Data="{StaticResource IconGlobe}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBlock Grid.Column="1" Text="AmneziaVPN" VerticalAlignment="Center" FontWeight="Medium" />
+      <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="999" Padding="9,3" Background="#1E2DD49A">
+        <TextBlock Text="{Binding AmneziaVersionText, StringFormat='Готов · {0}'}" FontSize="11" Foreground="{StaticResource VpnAccentBrush}" />
+      </Border>
+      <Button Grid.Column="3" Content="Открыть" Classes="glass-btn" Command="{Binding OpenAmneziaCommand}" />
+    </Grid>
+
+    <Grid ColumnDefinitions="24,110,*,Auto" IsVisible="{Binding IsWarpConfigured}">
+      <PathIcon Grid.Column="0" Data="{StaticResource IconGlobe}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBlock Grid.Column="1" Text="WARP" VerticalAlignment="Center" FontWeight="Medium" />
+      <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="999" Padding="9,3" Background="#1E2DD49A">
+        <TextBlock Text="{Binding WarpVersionText, StringFormat='Готов · {0}'}" FontSize="11" Foreground="{StaticResource VpnAccentBrush}" />
+      </Border>
+      <Button Grid.Column="3" Content="Открыть" Classes="glass-btn" Command="{Binding OpenWarpCommand}" />
+    </Grid>
+
+    <Grid ColumnDefinitions="24,110,*,Auto" IsVisible="{Binding IsNekorayConfigured}">
+      <PathIcon Grid.Column="0" Data="{StaticResource IconGlobe}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBlock Grid.Column="1" Text="Nekoray" VerticalAlignment="Center" FontWeight="Medium" />
+      <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="999" Padding="9,3" Background="#1E2DD49A">
+        <TextBlock Text="{Binding NekorayVersionText, StringFormat='Готов · {0}'}" FontSize="11" Foreground="{StaticResource VpnAccentBrush}" />
+      </Border>
+      <Button Grid.Column="3" Content="Открыть" Classes="glass-btn" Command="{Binding OpenNekorayCommand}" />
+    </Grid>
+
+    <Grid ColumnDefinitions="24,110,*,Auto" IsVisible="{Binding IsHysteriaConfigured}">
+      <PathIcon Grid.Column="0" Data="{StaticResource IconGlobe}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBlock Grid.Column="1" Text="Hysteria 2" VerticalAlignment="Center" FontWeight="Medium" />
+      <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="999" Padding="9,3" Background="#1E2DD49A">
+        <TextBlock Text="{Binding HysteriaVersionText, StringFormat='Готов · {0}'}" FontSize="11" Foreground="{StaticResource VpnAccentBrush}" />
+      </Border>
+      <Button Grid.Column="3" Content="Папка" Classes="glass-btn" Command="{Binding OpenHysteriaCommand}" />
+    </Grid>
+
+    <!-- WinDivert row -->
+    <Grid ColumnDefinitions="24,110,*,Auto">
+      <PathIcon Grid.Column="0" Data="{StaticResource IconLayers}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBlock Grid.Column="1" Text="WinDivert" VerticalAlignment="Center" FontWeight="Medium" />
+      <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="999" Padding="9,3" Background="#18FFFFFF">
+        <TextBlock Text="{Binding Diagnostics.WinDivertStatusText}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+      </Border>
+      <Button Grid.Column="3" Content="Очистить" Classes="glass-btn" Command="{Binding CleanupDriversCommand}" />
+    </Grid>
+
+    <Border Height="1" Background="#16FFFFFF" Margin="0,2" />
+
+    <!-- Service row -->
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+      <PathIcon Grid.Column="0" Data="{StaticResource IconShieldBolt}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" />
+      <TextBlock Grid.Column="1" Text="{Binding PrivilegeBannerText}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Content="UAC Portable" Classes="glass-btn" Margin="0,0,6,0"
+              IsVisible="{Binding ShowPrivilegeWarning}" Command="{Binding RelaunchElevatedCommand}" />
+      <Button Grid.Column="3" Content="Установить службу" Classes="glass-accent"
+              IsVisible="{Binding ShowPrivilegeWarning}" Command="{Binding InstallServiceCommand}" />
+    </Grid>
+
+  </StackPanel>
+</UserControl>

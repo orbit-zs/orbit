@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\Orbit.UI\ViewModels\ObservableObject.cs" Link="UI\ObservableObject.cs" />
+    <Compile Include="..\..\src\Orbit.UI\ViewModels\HotkeysViewModel.cs" Link="UI\HotkeysViewModel.cs" />
+    <Compile Include="..\..\src\Orbit.UI\Services\IHotkeySettingsService.cs" Link="UI\IHotkeySettingsService.cs" />
     <Compile Include="..\..\src\Orbit.UI\Services\HoverActivation.cs" Link="UI\HoverActivation.cs" />
     <ProjectReference Include="..\..\src\Orbit.Core\Orbit.Core.csproj" />
     <ProjectReference Include="..\..\src\Orbit.Ipc\Orbit.Ipc.csproj" />

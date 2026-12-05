@@ -245,9 +245,9 @@ public sealed partial class TrayMenuWindow : Window
         SetModeClass(VpnModeButton, "active-vpn", mode == OperationMode.Vpn);
         SetModeClass(OffModeButton, "active-off", mode == OperationMode.Off);
 
-        CurrentStrategyText.Text = string.IsNullOrWhiteSpace(_viewModel.SelectedStrategy)
+        CurrentStrategyText.Text = string.IsNullOrWhiteSpace(_viewModel.Components.SelectedStrategy)
             ? "Не выбрана"
-            : System.IO.Path.GetFileNameWithoutExtension(_viewModel.SelectedStrategy);
+            : System.IO.Path.GetFileNameWithoutExtension(_viewModel.Components.SelectedStrategy);
 
         RebuildStrategyListIfChanged();
     }
@@ -259,7 +259,7 @@ public sealed partial class TrayMenuWindow : Window
             return;
         }
 
-        string sig = $"{_viewModel.SelectedStrategy}|{string.Join(";", _viewModel.Strategies)}";
+        string sig = $"{_viewModel.Components.SelectedStrategy}|{string.Join(";", _viewModel.Components.Strategies)}";
         if (string.Equals(_lastStrategySignature, sig, StringComparison.Ordinal))
         {
             return;
@@ -268,7 +268,7 @@ public sealed partial class TrayMenuWindow : Window
         _lastStrategySignature = sig;
         StrategyListPanel.Children.Clear();
 
-        if (_viewModel.Strategies.Count == 0)
+        if (_viewModel.Components.Strategies.Count == 0)
         {
             StrategyListPanel.Children.Add(new TextBlock
             {
@@ -280,9 +280,9 @@ public sealed partial class TrayMenuWindow : Window
             return;
         }
 
-        foreach (string strategy in _viewModel.Strategies)
+        foreach (string strategy in _viewModel.Components.Strategies)
         {
-            bool selected = string.Equals(strategy, _viewModel.SelectedStrategy, StringComparison.OrdinalIgnoreCase);
+            bool selected = string.Equals(strategy, _viewModel.Components.SelectedStrategy, StringComparison.OrdinalIgnoreCase);
             string label = System.IO.Path.GetFileNameWithoutExtension(strategy);
 
             Grid rowGrid = new() { ColumnDefinitions = new ColumnDefinitions("14,*,Auto") };

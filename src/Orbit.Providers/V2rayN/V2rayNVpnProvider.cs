@@ -15,10 +15,6 @@ namespace Orbit.Providers.V2rayN;
 
 public sealed class V2rayNVpnProvider : IVpnProvider, IProxyCapableVpnProvider
 {
-    private static readonly string[] CoreProcessNames = ["sing-box", "xray", "mihomo", "v2ray", "clash"];
-    private static readonly string[] TunAdapterHints = ["singbox_tun", "sing-tun", "sing-box", "wintun", "tun"];
-    private static readonly JsonSerializerOptions IndentedJsonOptions = new() { WriteIndented = true };
-
     private readonly Func<AppSettings> _settingsAccessor;
     private readonly IPrivilegedClient _privilegedClient;
     private readonly IAppLogger _logger;
@@ -78,136 +74,13 @@ public sealed class V2rayNVpnProvider : IVpnProvider, IProxyCapableVpnProvider
         }
     }
 
-    public bool IsAppRunning() => HasRunningProcess("v2rayN");
+    public bool IsAppRunning() => V2rayNRuntimeInspector.HasRunningProcess("v2rayN");
 
-    public bool IsAnyV2rayNElevated()
-    {
-        try
-        {
-            foreach (Process p in Process.GetProcessesByName("v2rayN"))
-            {
-                try
-                {
-                    if (!p.HasExited && WindowsPrivilegeHelper.IsProcessElevated(p))
-                    {
-                        return true;
-                    }
-                }
-                catch
-                {
-                    // Ignore exited processes
-                }
-                finally
-                {
-                    p.Dispose();
-                }
-            }
-        }
-        catch
-        {
-            // Ignore enumeration failure
-        }
+    public bool IsAnyV2rayNElevated() => V2rayNRuntimeInspector.IsAnyV2rayNElevated();
 
-        return false;
-    }
+    public bool HasActiveTunAdapter() => V2rayNRuntimeInspector.HasActiveTunAdapter();
 
-    public bool HasActiveTunAdapter()
-    {
-        try
-        {
-            foreach (NetworkInterface nic in NetworkInterface.GetAllNetworkInterfaces())
-            {
-                if (nic.OperationalStatus != OperationalStatus.Up)
-                {
-                    continue;
-                }
-
-                string combined = $"{nic.Name} {nic.Description}";
-                if (TunAdapterHints.Any(hint => combined.Contains(hint, StringComparison.OrdinalIgnoreCase)))
-                {
-                    return true;
-                }
-            }
-        }
-        catch
-        {
-            // Ignore adapter enumeration failure
-        }
-
-        return false;
-    }
-
-    public bool IsTunnelUp()
-    {
-        bool appRunning = IsAppRunning();
-        bool tunAdapterUp = HasActiveTunAdapter();
-        if (appRunning && tunAdapterUp)
-        {
-            return true;
-        }
-
-        // If full VPN (TUN) mode is desired and guiNConfig exists, don't treat proxy-only xray.exe without TUN as full VPN
-        bool requireTun = _settingsAccessor().V2rayNEnableTun;
-        string? dir = ResolveDirectory();
-        bool hasGuiConfig = !string.IsNullOrWhiteSpace(dir) &&
-                            File.Exists(Path.Combine(dir, "guiConfigs", "guiNConfig.json"));
-
-        if (requireTun && hasGuiConfig)
-        {
-            // Accept sing-box even right before the TUN interface finishes coming up only if tun adapter is up
-            return tunAdapterUp && HasRunningProcess("sing-box");
-        }
-
-        foreach (string name in CoreProcessNames)
-        {
-            try
-            {
-                foreach (Process p in Process.GetProcessesByName(name))
-                {
-                    try
-                    {
-                        string? path = null;
-                        bool accessDenied = false;
-                        try
-                        {
-                            path = p.MainModule?.FileName;
-                        }
-                        catch
-                        {
-                            accessDenied = true;
-                        }
-
-                        if (path is not null)
-                        {
-                            if (dir is not null && path.StartsWith(dir, StringComparison.OrdinalIgnoreCase))
-                            {
-                                return true;
-                            }
-
-                            if (path.Contains("v2rayN", StringComparison.OrdinalIgnoreCase))
-                            {
-                                return true;
-                            }
-                        }
-                        else if (accessDenied && appRunning)
-                        {
-                            return true;
-                        }
-                    }
-                    finally
-                    {
-                        p.Dispose();
-                    }
-                }
-            }
-            catch
-            {
-                // Ignore enumeration errors
-            }
-        }
-
-        return false;
-    }
+    public bool IsTunnelUp() => V2rayNRuntimeInspector.IsTunnelUp(_settingsAccessor().V2rayNEnableTun, ResolveDirectory());
 
     public Task<ProviderHealth> GetHealthAsync(CancellationToken cancellationToken = default)
     {
@@ -536,7 +409,7 @@ public sealed class V2rayNVpnProvider : IVpnProvider, IProxyCapableVpnProvider
         }
 
         int socksPort = ReadLocalSocksPortFromConfig(guiConfigPath);
-        bool ready = await WaitForLocalTcpPortAsync("127.0.0.1", socksPort, TimeSpan.FromSeconds(15), cancellationToken);
+        bool ready = await V2rayNRuntimeInspector.WaitForLocalTcpPortAsync("127.0.0.1", socksPort, TimeSpan.FromSeconds(15), cancellationToken);
         if (!ready)
         {
             throw new TimeoutException($"Локальный прокси v2rayN (127.0.0.1:{socksPort}) не открылся за 15 секунд.");
@@ -548,207 +421,15 @@ public sealed class V2rayNVpnProvider : IVpnProvider, IProxyCapableVpnProvider
     public Task StopProxyOnlyAsync(CancellationToken cancellationToken = default) =>
         DisconnectAsync(cancellationToken);
 
-    public static int ReadLocalSocksPortFromConfig(string guiConfigPath)
-    {
-        if (!string.IsNullOrWhiteSpace(guiConfigPath) && File.Exists(guiConfigPath))
-        {
-            try
-            {
-                JsonNode? root = JsonNode.Parse(File.ReadAllText(guiConfigPath, Encoding.UTF8));
-                JsonArray? inbounds = root?.AsObject().FirstOrDefault(p => p.Key.Equals("Inbound", StringComparison.OrdinalIgnoreCase)).Value as JsonArray;
-                if (inbounds is not null && inbounds.Count > 0)
-                {
-                    int? port = inbounds[0]?.AsObject().FirstOrDefault(p => p.Key.Equals("LocalPort", StringComparison.OrdinalIgnoreCase)).Value?.GetValue<int>();
-                    if (port is > 0 and <= 65535)
-                    {
-                        return port.Value;
-                    }
-                }
-            }
-            catch
-            {
-                // Default v2rayN mixed inbound port
-            }
-        }
+    public static int ReadLocalSocksPortFromConfig(string path) => V2rayNConfiguration.ReadLocalSocksPortFromConfig(path);
 
-        return 10808;
-    }
+    public static bool IsTunFlagEnabledInConfig(string path) => V2rayNConfiguration.IsTunFlagEnabledInConfig(path);
 
-    private static async Task<bool> WaitForLocalTcpPortAsync(string host, int port, TimeSpan timeout, CancellationToken ct)
-    {
-        Stopwatch sw = Stopwatch.StartNew();
-        while (sw.Elapsed < timeout)
-        {
-            ct.ThrowIfCancellationRequested();
-            try
-            {
-                using System.Net.Sockets.TcpClient client = new();
-                using CancellationTokenSource attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                attemptCts.CancelAfter(400);
-                await client.ConnectAsync(host, port, attemptCts.Token);
-                return true;
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch
-            {
-                await Task.Delay(350, ct);
-            }
-        }
+    public static bool EnsureTunEnabledInConfig(string path, IAppLogger? logger = null) => V2rayNConfiguration.EnsureTunEnabledInConfig(path, logger);
 
-        return false;
-    }
+    public static bool SetTunEnabledInConfig(string path, bool enabled, IAppLogger? logger = null) => V2rayNConfiguration.SetTunEnabledInConfig(path, enabled, logger);
 
-    public static bool IsTunFlagEnabledInConfig(string guiConfigPath)
-    {
-        if (string.IsNullOrWhiteSpace(guiConfigPath) || !File.Exists(guiConfigPath))
-        {
-            return false;
-        }
+    private bool TryKillProcessesLocal(string name) => V2rayNRuntimeInspector.TryKillProcessesLocal(name, ResolveDirectory());
 
-        try
-        {
-            JsonNode? root = JsonNode.Parse(File.ReadAllText(guiConfigPath, Encoding.UTF8));
-            if (root is not JsonObject obj || obj[FindProperty(obj, "TunModeItem")] is not JsonObject tun) { return false; }
-            return tun[FindProperty(tun, "EnableTun")]?.GetValue<bool>() == true;
-        }
-        catch
-        {
-            return false;
-        }
-    }
 
-    public static bool EnsureTunEnabledInConfig(string guiConfigPath, IAppLogger? logger = null) =>
-        SetTunEnabledInConfig(guiConfigPath, enabled: true, logger);
-
-    public static bool SetTunEnabledInConfig(string guiConfigPath, bool enabled, IAppLogger? logger = null)
-    {
-        if (string.IsNullOrWhiteSpace(guiConfigPath) || !File.Exists(guiConfigPath))
-        {
-            return false;
-        }
-
-        try
-        {
-            string raw = File.ReadAllText(guiConfigPath, Encoding.UTF8);
-            JsonNode? root = JsonNode.Parse(raw);
-            if (root is not JsonObject rootObj)
-            {
-                return false;
-            }
-
-            string section = FindProperty(rootObj, "TunModeItem");
-            if (rootObj[section] is not JsonObject tunObj)
-            {
-                tunObj = new JsonObject();
-                rootObj[section] = tunObj;
-            }
-
-            string flag = FindProperty(tunObj, "EnableTun");
-            bool current = tunObj[flag]?.GetValue<bool>() == true;
-            if (current == enabled)
-            {
-                return false;
-            }
-
-            tunObj[flag] = enabled;
-            string updated = rootObj.ToJsonString(IndentedJsonOptions);
-            string temporary = guiConfigPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try
-            {
-                File.WriteAllText(temporary, updated, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                File.Move(temporary, guiConfigPath, overwrite: true);
-            }
-            finally { if (File.Exists(temporary)) { File.Delete(temporary); } }
-            logger?.Info("v2rayN", $"Updated guiNConfig.json TunModeItem.EnableTun = {enabled.ToString().ToLowerInvariant()}.");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            logger?.Warn("v2rayN", $"Could not update guiNConfig.json EnableTun: {ex.Message}");
-            return false;
-        }
-    }
-
-    private static string FindProperty(JsonObject obj, string name) =>
-        obj.Select(p => p.Key).LastOrDefault(key => key.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? name;
-
-    private static bool HasRunningProcess(string name)
-    {
-        try
-        {
-            Process[] procs = Process.GetProcessesByName(name);
-            bool any = procs.Length > 0;
-            foreach (Process p in procs)
-            {
-                p.Dispose();
-            }
-
-            return any;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private bool TryKillProcessesLocal(string processName)
-    {
-        bool accessDenied = false;
-        string? dir = ResolveDirectory();
-
-        try
-        {
-            foreach (Process p in Process.GetProcessesByName(processName))
-            {
-                try
-                {
-                    if (p.HasExited)
-                    {
-                        continue;
-                    }
-
-                    if (!string.Equals(processName, "v2rayN", StringComparison.OrdinalIgnoreCase))
-                    {
-                        string? path = null;
-                        try
-                        {
-                            path = p.MainModule?.FileName;
-                        }
-                        catch
-                        {
-                            accessDenied = true;
-                            continue;
-                        }
-
-                        bool isOurs = (dir is not null && path is not null && path.StartsWith(dir, StringComparison.OrdinalIgnoreCase)) ||
-                                      (path is not null && path.Contains("v2rayN", StringComparison.OrdinalIgnoreCase));
-                        if (!isOurs)
-                        {
-                            continue;
-                        }
-                    }
-
-                    p.Kill(entireProcessTree: true);
-                    p.WaitForExit(3000);
-                }
-                catch
-                {
-                    accessDenied = true;
-                }
-                finally
-                {
-                    p.Dispose();
-                }
-            }
-        }
-        catch
-        {
-            // Ignore enumeration failure
-        }
-
-        return accessDenied;
-    }
 }

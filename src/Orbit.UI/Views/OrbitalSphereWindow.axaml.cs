@@ -359,7 +359,7 @@ public sealed partial class OrbitalSphereWindow : Window
         _lastClickUtc = now;
         TriggerClickRipple();
 
-        if (_viewModel is not null && _viewModel.ShowPrivilegeWarning && _viewModel.CurrentMode == OperationMode.Off)
+        if (_viewModel is not null && _viewModel.Components.ShowPrivilegeWarning && _viewModel.CurrentMode == OperationMode.Off)
         {
             // If service isn't installed yet, single-click expands the capsule so user sees controls & service setup
             ExpandRequested?.Invoke();

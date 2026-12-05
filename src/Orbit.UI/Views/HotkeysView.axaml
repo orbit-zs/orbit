@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Orbit.UI.ViewModels"
+             x:Class="Orbit.UI.Views.HotkeysView"
+             x:DataType="vm:HotkeysViewModel">
+  <StackPanel Spacing="10">
+    <!-- Keycap Rows (click any row box and press chord to capture!) -->
+    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+      <TextBlock Grid.Row="0" Grid.Column="0" Text="Показать / скрыть" VerticalAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8" />
+      <TextBox Grid.Row="0" Grid.Column="1" Classes="glass-input" Width="170" x:Name="ToggleWindowBox" Text="{Binding HotkeyToggleWindow}" TextAlignment="Center" Margin="0,0,0,8" />
+
+      <TextBlock Grid.Row="1" Grid.Column="0" Text="Включить Zapret" VerticalAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8" />
+      <TextBox Grid.Row="1" Grid.Column="1" Classes="glass-input" Width="170" x:Name="ZapretBox" Text="{Binding HotkeyZapret}" TextAlignment="Center" Margin="0,0,0,8" />
+
+      <TextBlock Grid.Row="2" Grid.Column="0" Text="Включить Гибрид" VerticalAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8" />
+      <TextBox Grid.Row="2" Grid.Column="1" Classes="glass-input" Width="170" x:Name="HybridBox" Text="{Binding HotkeyHybrid}" TextAlignment="Center" Margin="0,0,0,8" />
+
+      <TextBlock Grid.Row="3" Grid.Column="0" Text="Включить VPN" VerticalAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8" />
+      <TextBox Grid.Row="3" Grid.Column="1" Classes="glass-input" Width="170" x:Name="VpnBox" Text="{Binding HotkeyVpn}" TextAlignment="Center" Margin="0,0,0,8" />
+
+      <TextBlock Grid.Row="4" Grid.Column="0" Text="Отключить" VerticalAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" />
+      <TextBox Grid.Row="4" Grid.Column="1" Classes="glass-input" Width="170" x:Name="OffBox" Text="{Binding HotkeyOff}" TextAlignment="Center" />
+    </Grid>
+
+    <Border Height="1" Background="#16FFFFFF" Margin="0,2" />
+
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <PathIcon Data="{StaticResource IconKeyboard}" Width="13" Height="13" Foreground="{StaticResource TextSecondaryBrush}" />
+        <TextBlock Text="Включить горячие клавиши" FontSize="12" VerticalAlignment="Center" />
+      </StackPanel>
+      <Button x:Name="ApplyButton" Grid.Column="2" Content="Применить" Classes="glass-btn" Padding="10,5" Margin="0,0,10,0" Command="{Binding ApplyHotkeysCommand}" />
+      <ToggleSwitch Grid.Column="3" IsChecked="{Binding HotkeysEnabled}" />
+    </Grid>
+  </StackPanel>
+</UserControl>

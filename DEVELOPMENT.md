@@ -4,7 +4,7 @@
 
 ## Требования
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (сборка и unit-тесты работают на Windows и Linux; публикация Windows-дистрибутивов — на Windows 10/11 x64).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), совместимый с global.json. Поддерживаемая среда проверки всего решения и публикации: Windows 10/11 x64. Для unit-тестов на другой ОС отдельно проверяйте ограничения системных адаптеров.
 - Для сборки инсталлятора `.exe`: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe` в `PATH` или в стандартной папке установки).
 
 ## Структура решения
@@ -16,23 +16,25 @@ ORBIT.sln
 ├── .editorconfig                  # Правила стиля и Roslyn-анализаторов
 ├── schemas/settings.schema.json   # JSON Schema для settings.json
 ├── src/
-│   ├── Orbit.Core/        # Бизнес-логика (net8.0, без привязки к ОС и UI)
+│   ├── Orbit.Core/        # Модели и логика (net10.0); есть условный WinHTTP-адаптер
 │   ├── Orbit.Ipc/         # Протокол, фрейминг, ACL Named Pipe сервер/клиент
-│   ├── Orbit.Providers/   # Windows SCM, zero-trust executor, Happ, WinDivert/TUN детектор
-│   ├── Orbit.Service/     # Служба OrbitSvc (net8.0-windows)
-│   └── Orbit.UI/          # Интерфейс на Avalonia 11 (net8.0-windows)
+│   ├── Orbit.Providers/   # Zapret, несколько VPN-клиентов, гибрид, Windows SCM и драйверы
+│   ├── Orbit.Service/     # Служба с совместимым ID VpnZapretTraySvc (net10.0-windows)
+│   └── Orbit.UI/          # Интерфейс на Avalonia 11 (net10.0-windows)
 ├── tests/
-│   └── Orbit.Tests/       # Unit- и IPC-тесты на xUnit
+│   ├── Orbit.Tests/       # Unit- и IPC-тесты на xUnit
+│   ├── Orbit.UiTests/     # Unit-тесты ViewModel разделов UI на xUnit без AppController
+│   └── Orbit.UiSmoke/     # Рендеры и изолированные Windows-проверки
 ├── installer/
 │   └── ORBIT.iss          # Скрипт инсталлятора Inno Setup
-├── build.ps1                      # Локальная сборка, проверка форматирования и тесты
+├── build.ps1                      # Локальный restore, сборка и тесты
 └── release.ps1                    # Сборка Portable ZIP, Inno Setup .exe и SHA256SUMS.txt
 ```
 
 ## Быстрые команды (.NET CLI)
 
 ```bash
-# Сборка всех 6 проектов в Release (со строгими анализаторами и TreatWarningsAsErrors)
+# Сборка всех проектов в Release (со строгими анализаторами и TreatWarningsAsErrors)
 dotnet build ORBIT.sln -c Release
 
 # Запуск всех unit- и IPC-тестов
@@ -45,7 +47,7 @@ dotnet format ORBIT.sln --verify-no-changes --no-restore
 На Windows также доступны скрипты PowerShell:
 
 ```powershell
-# Полная проверка: format -> build -> test
+# Полная проверка: restore -> build -> test
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 # Публикация Portable ZIP + инсталлятора (если установлен Inno Setup) + SHA256SUMS.txt
@@ -55,7 +57,7 @@ powershell -ExecutionPolicy Bypass -File .\release.ps1
 Portable ZIP содержит только `ORBIT.exe` и `ORBIT.Service.exe`: документация и JSON Schema остаются в репозитории, лицензия встроена в оба EXE. Для отдельной выходной папки используйте `-ArtifactsDirectory <путь внутри репозитория>`. Приложение из целевой папки публикации должно быть закрыто: ошибка замены EXE прерывает упаковку.
 
 Готовые артефакты сохраняются в папку `artifacts/`:
-- `Orbit-<версия>-win-x64-portable.zip`
+- `ORBIT-<версия>-win-x64-portable.zip`
 - `ORBIT-Setup-<версия>-win-x64.exe`
 - `SHA256SUMS.txt`
 
@@ -77,25 +79,32 @@ Portable ZIP содержит только `ORBIT.exe` и `ORBIT.Service.exe`: �
 Версия задаётся **в одном единственном месте** — в файле `Directory.Build.props`:
 
 ```xml
-<VersionPrefix>2.0.0</VersionPrefix>
+<VersionPrefix>2.0.9</VersionPrefix>
 ```
 
-Из `Directory.Build.props` версия автоматически подставляется во все `.csproj`, метаданные сборок (UI читает версию через `AppVersionInfo`), `release.ps1`, инсталлятор `ORBIT.iss` и workflow GitHub Actions. Дополнительно при релизе обновляется только `CHANGELOG.md`.
+Из `Directory.Build.props` версия автоматически подставляется во все `.csproj`, метаданные сборок (UI читает версию через `AppVersionInfo`), `release.ps1`, инсталлятор `ORBIT.iss` и workflow GitHub Actions. При релизе также обновляются `CHANGELOG.md` и ссылки/бейджи версии в `README.md` и `README.en.md`. Корневые EXE синхронизируются с проверенными артефактами, а после выпуска обновляются CI.
 
 ## CI/CD и выпуск релиза
 
 Workflow `.github/workflows/build.yml` запускается на `windows-latest`:
-1. Проверяет форматирование (`dotnet format --verify-no-changes`).
-2. Собирает решение в `Release` с детерминированной сборкой и `TreatWarningsAsErrors=true`.
-3. Прогоняет xUnit-тесты со сбором покрытия (Cobertura).
-4. Публикует self-contained single-file `ORBIT.exe` и `ORBIT.Service.exe`.
-5. Собирает Portable ZIP, инсталлятор Inno Setup `.exe` и генерирует `SHA256SUMS.txt`.
-6. При пуше тега `v*` проверяет совпадение тега с `Directory.Build.props` и публикует GitHub Release со всеми артефактами.
+1. Выбирает .NET 10, восстанавливает зависимости и проверяет известные уязвимости прямых и транзитивных пакетов.
+2. Проверяет форматирование, собирает Release с анализаторами и прогоняет xUnit с покрытием.
+3. Проверяет очистку прокси/PAC на временной Windows-машине.
+4. Рендерит маскота, круглый док и разделы, проверяет анимации, прерванные переходы, трей и ресурсы.
+5. Публикует два self-contained EXE, portable, установщик и SHA256SUMS.txt.
+6. Проверяет установленное/переносное обновление, откат и переход со старого обновлятора; запускает готовый EXE для native desktop smoke, включая DPI и перетаскивание сферы.
+7. Для push создаёт GitHub Attestations; для тега проверяет соответствие версии, публикует релиз и обновляет корневые EXE, если main не ушёл вперёд.
 
-```bash
-git tag v2.0.0
-git push origin v2.0.0
+Перед новым выпуском выберите ещё не опубликованную версию в Directory.Build.props, обновите описание и пройдите проверки. После объединения проверенных изменений тег формируется из этой версии:
+
+```powershell
+[xml]$props = Get-Content Directory.Build.props
+$version = $props.Project.PropertyGroup.VersionPrefix
+git tag "v$version"
+git push origin "v$version"
 ```
+
+Скрипт build.ps1 выполняет restore/build/test. Проверка форматирования запускается отдельно указанной выше командой и в CI.
 
 ## Проверка первого запуска
 
@@ -116,3 +125,15 @@ ORBIT получает список опубликованных релизов,
 Перед завершением установщик проверяет загрузку ресурсов интерфейса и версию службы через IPC. При ошибке восстанавливается резервная копия защищённого helper, а Inno Setup откатывает файлы приложения. Настройки хранятся отдельно в AppData; неизвестные поля JSON сохраняются при чтении и записи. Резервные копии доступны в updates/backups внутри каталога профиля. Подписей Authenticode и отдельного подписанного манифеста пока нет; доверие к пакету основано на HTTPS, официальном GitHub-репозитории и контрольных суммах.
 
 В CI tests/Test-InstallerUpdate.ps1 проверяет успешное обновление переносного приложения и искусственную ошибку проверки запуска с откатом обоих EXE и службы. Успешный выпуск также обновляет два готовых EXE в корне main для Code → Download ZIP.
+
+## Безопасная среда проверок
+
+Рендеры `--visual` и `--motion` создают окна в памяти без AppController и сетевых переключений. Режимы `--desktop`, `--proxy-cleanup` и Test-InstallerUpdate.ps1 предназначены только для временной GitHub-hosted Windows-машины: они вводят события мыши/клавиатуры, меняют системные параметры или устанавливают приложение. Не запускайте их на рабочем компьютере с действующим VPN. Команды установки службы выше также меняют систему и предназначены для отдельной тестовой машины.
+
+## Технический долг и EXE в репозитории
+
+План разделения MainViewModel и провайдеров находится в последнем разделе [ARCHITECTURE.md](ARCHITECTURE.md). Размер файла сам по себе не определяет границы: сначала фиксируются состояния выполнения, отмена, события, общий профиль и ограничения занятости, затем переносится один раздел за раз.
+
+Два EXE в корне отслеживаются намеренно ради Code → Download ZIP. Возможный будущий переход на полный архив в Releases изменит этот сценарий и требует отдельного решения. Git использует упаковку и дельты, поэтому рост истории нельзя точно оценить умножением размера EXE на число релизов. Удаление файлов из нового коммита не удаляет их из истории. Не выполняйте переписывание истории или force-push как часть обычной сборки.
+
+Источники: [Git pack-objects](https://git-scm.com/docs/git-pack-objects), [GitHub: большие бинарные файлы и Releases](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github).

@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Orbit.UI.ViewModels"
+             xmlns:controls="using:Orbit.UI.Controls"
+             x:Class="Orbit.UI.Views.DiagnosticsView"
+             x:DataType="vm:DiagnosticsViewModel">
+  <StackPanel Spacing="10">
+    <!-- Endpoint Tiles Row -->
+    <ItemsControl ItemsSource="{Binding DiagnosticTiles}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:DiagnosticEndpointTile">
+          <Border CornerRadius="10" Background="#12FFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1" Padding="10,5" Margin="0,0,8,4">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Text="{Binding Host}" FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}" />
+              <PathIcon Data="{StaticResource IconCheck}" Width="11" Height="11" Foreground="{StaticResource VpnAccentBrush}" IsVisible="{Binding IsReachable}" />
+              <PathIcon Data="{StaticResource IconAlert}" Width="11" Height="11" Foreground="{StaticResource DangerAccentBrush}" IsVisible="{Binding !IsReachable}" />
+              <TextBlock Text="{Binding LatencyText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource ZapretAccentBrush}" />
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Live Telemetry Graph -->
+    <controls:TrafficWaveControl Height="44" ShowNodes="True" Mode="{Binding CurrentMode}" />
+
+    <!-- Service Reachability Matrix (Detour-style Direct/Zapret vs Proxy check) -->
+    <ItemsControl ItemsSource="{Binding ServiceProbeTiles}" IsVisible="{Binding ServiceProbeTiles.Count}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ServiceProbeTileView">
+          <Border CornerRadius="10" Background="#10FFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1" Padding="10,6" Margin="0,0,0,4">
+            <Grid ColumnDefinitions="10,120,*,Auto">
+              <Ellipse Width="6" Height="6" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,6,0" />
+              <TextBlock Grid.Column="2" Text="{Binding Summary}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              <Button Grid.Column="3" Content="+ В Гибрид" Classes="glass-btn" Padding="8,3" FontSize="10.5"
+                      IsVisible="{Binding CanAddToHybrid}" Click="OnAddServiceToHybridClick" />
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Compact Log Tail -->
+    <Border CornerRadius="12" Background="#88090B11" BorderBrush="#18FFFFFF" BorderThickness="1" Padding="10,8" Height="108">
+      <ListBox ItemsSource="{Binding FormattedLogs}"
+               Background="Transparent"
+               BorderThickness="0"
+               FontFamily="Cascadia Mono, Consolas, monospace"
+               FontSize="10.5">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:LogEntryView">
+            <Grid ColumnDefinitions="54,36,*" Margin="0,1">
+              <TextBlock Grid.Column="0" Text="{Binding Timestamp}" Foreground="#666E84" />
+              <TextBlock Grid.Column="1" Text="{Binding Level}" Foreground="{Binding LevelBrush}" FontWeight="SemiBold" />
+              <TextBlock Grid.Column="2" Text="{Binding Message}" Foreground="#D7DCE8" TextTrimming="CharacterEllipsis" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+
+    <Grid ColumnDefinitions="*,Auto,Auto,Auto,*">
+      <Button Grid.Column="1" Classes="glass-btn" Margin="0,0,8,0" Command="{Binding RunDiagnosticsCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="{StaticResource IconRefresh}" Width="13" Height="13" />
+          <TextBlock Text="Повторить" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="2" Classes="glass-accent" Margin="0,0,8,0" Command="{Binding ProbeServicesCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="{StaticResource IconSpark}" Width="13" Height="13" />
+          <TextBlock Text="Проверить сервисы" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="3" Classes="glass-btn" Click="OnExportDiagnosticsClick">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="{StaticResource IconSave}" Width="13" Height="13" />
+          <TextBlock Text="Сохранить лог" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+  </StackPanel>
+</UserControl>

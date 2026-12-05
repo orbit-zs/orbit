@@ -14,7 +14,7 @@ $root = $PSScriptRoot
 $sln = Join-Path $root "ORBIT.sln"
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-    throw "dotnet SDK 8.0+ is required. Install from https://dotnet.microsoft.com/download/dotnet/8.0"
+    throw "dotnet SDK 10.0 is required (see global.json). Install from https://dotnet.microsoft.com/download/dotnet/10.0"
 }
 
 Write-Host "Restoring packages..." -ForegroundColor Cyan

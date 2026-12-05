@@ -257,8 +257,8 @@
                           CornerRadius="6"
                           Padding="6,2"
                           VerticalAlignment="Center"
-                          IsVisible="{Binding HotkeysEnabled}">
-                    <TextBlock Text="{Binding HotkeyZapret}"
+                          IsVisible="{Binding Hotkeys.HotkeysEnabled}">
+                    <TextBlock Text="{Binding Hotkeys.HotkeyZapret}"
                                FontSize="10"
                                Foreground="{StaticResource TextMutedBrush}" />
                   </Border>
@@ -287,8 +287,8 @@
                           CornerRadius="6"
                           Padding="6,2"
                           VerticalAlignment="Center"
-                          IsVisible="{Binding HotkeysEnabled}">
-                    <TextBlock Text="{Binding HotkeyHybrid}"
+                          IsVisible="{Binding Hotkeys.HotkeysEnabled}">
+                    <TextBlock Text="{Binding Hotkeys.HotkeyHybrid}"
                                FontSize="10"
                                Foreground="{StaticResource TextMutedBrush}" />
                   </Border>
@@ -318,8 +318,8 @@
                           CornerRadius="6"
                           Padding="6,2"
                           VerticalAlignment="Center"
-                          IsVisible="{Binding HotkeysEnabled}">
-                    <TextBlock Text="{Binding HotkeyVpn}"
+                          IsVisible="{Binding Hotkeys.HotkeysEnabled}">
+                    <TextBlock Text="{Binding Hotkeys.HotkeyVpn}"
                                FontSize="10"
                                Foreground="{StaticResource TextMutedBrush}" />
                   </Border>
@@ -349,8 +349,8 @@
                           CornerRadius="6"
                           Padding="6,2"
                           VerticalAlignment="Center"
-                          IsVisible="{Binding HotkeysEnabled}">
-                    <TextBlock Text="{Binding HotkeyOff}"
+                          IsVisible="{Binding Hotkeys.HotkeysEnabled}">
+                    <TextBlock Text="{Binding Hotkeys.HotkeyOff}"
                                FontSize="10"
                                Foreground="{StaticResource TextMutedBrush}" />
                   </Border>
