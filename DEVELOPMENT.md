@@ -79,7 +79,7 @@ Portable ZIP содержит только `ORBIT.exe` и `ORBIT.Service.exe`: �
 Версия задаётся **в одном единственном месте** — в файле `Directory.Build.props`:
 
 ```xml
-<VersionPrefix>2.0.8</VersionPrefix>
+<VersionPrefix>2.0.9</VersionPrefix>
 ```
 
 Из `Directory.Build.props` версия автоматически подставляется во все `.csproj`, метаданные сборок (UI читает версию через `AppVersionInfo`), `release.ps1`, инсталлятор `ORBIT.iss` и workflow GitHub Actions. При релизе также обновляются `CHANGELOG.md` и ссылки/бейджи версии в `README.md` и `README.en.md`. Корневые EXE синхронизируются с проверенными артефактами, а после выпуска обновляются CI.

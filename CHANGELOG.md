@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.9
+
+- Выделены все разделы и обновления UI (`HotkeysViewModel`/`HotkeysView`, `DiagnosticsViewModel`/`DiagnosticsView`, `HybridViewModel`/`HybridView`, `SettingsViewModel`/`SettingsView`, `ComponentsViewModel`/`ComponentsView`, `UpdatesViewModel`) с узкими сервисами и координацией через `IDrawerHost`; `MainViewModel` сокращён до координатора оболочки, переключений и общего опроса.
+- Провайдеры VPN разделены по отдельным файлам (`AmneziaVpnProvider`, `WarpVpnProvider` + `WarpCliRunner`, `NekorayVpnProvider`, `HysteriaVpnProvider` + `HysteriaConfiguration`, `VpnProcessHelpers`), а работа с `guiNConfig.json` и инспекцией процессов/адаптеров выделена из `V2rayNVpnProvider` в `V2rayNConfiguration` и `V2rayNRuntimeInspector` с сохранением совместимых `static` API.
+- Исправлены гонки ответов и отмены: устаревший результат проверки не перекрывает новую стратегию, отменённый автоподбор не сохраняет поздний ответ, общая проверка обновлений игнорирует ответ прежнего канала, диагностика не меняет уже закрытый раздел.
+- Добавлен проект `Orbit.UiTests` (27 модульных тестов разделов UI на фейковых сервисах и диспетчере без `AppController`) и 9 тестов хоткеев в `Orbit.Tests` — всего 273 автоматических теста; CI агрегирует TRX-отчёты всех тестовых проектов.
+
 ## 2.0.8
 
 - Значок установщика, EXE и ярлыков заменён на символ ORBIT со сферой и орбитами. ICO содержит девять размеров от 16 до 256 пикселей.
