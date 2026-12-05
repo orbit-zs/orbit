@@ -9,7 +9,7 @@
 **Switch between Zapret, Hybrid (Zapret + Proxy), and VPN on Windows.**
 
 [![Build / Release](https://github.com/orbit-zs/orbit/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/orbit-zs/orbit/actions/workflows/build.yml)
-[![Release 2.0 stable](https://img.shields.io/badge/Release-2.0.9-stable-green)](https://github.com/orbit-zs/orbit/releases/tag/v2.0.9)
+[![Release 2.0 stable](https://img.shields.io/badge/Release-2.0.9%20stable-green)](https://github.com/orbit-zs/orbit/releases/tag/v2.0.9)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [Download 2.0 stable](https://github.com/orbit-zs/orbit/releases/tag/v2.0.9) · [Русский](README.md) · [Report a Bug](https://github.com/orbit-zs/orbit/issues)
